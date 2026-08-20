@@ -1,0 +1,38 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import field, locked with context %}
+
+{% block title %}Set up my business{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">Tell us about your business</h1>
+  <p class="s-lead">
+    Three questions. This is how {{ APP_NAME }} knows which seasons and which
+    kind of trade to compare you with.
+  </p>
+</section>
+
+{% if quota_reached %}
+  {{ locked(
+      'You already have a business set up',
+      'The free plan covers one business. If you run more than one and want to
+       keep their numbers apart, the paid plan lets you add as many as you like.',
+      upgrade_url) }}
+  <div class="s-actions">
+    <a class="s-btn s-btn-primary" href="{{ url_for('simple.home') }}">
+      {{ icon('store') }} <span>Go to my home screen</span>
+    </a>
+  </div>
+{% else %}
+  <form class="s-card s-form" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, hint='For example: Mwansa General Dealers.') }}
+    {{ field(form.sector_id, hint='Pick the one closest to what you do.') }}
+    {{ field(form.region_id, hint='The province where you trade most.') }}
+    <button class="s-btn s-btn-primary" type="submit">
+      {{ icon('check') }} <span>Save my business</span>
+    </button>
+  </form>
+{% endif %}
+{% endblock %}

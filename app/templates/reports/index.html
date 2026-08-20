@@ -1,0 +1,143 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, empty_state, callout %}
+
+{% block title %}Reports{% endblock %}
+{% block topbar_title %}Reports &amp; exports{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('file-text','icon-lg text-brand') }} Reports &amp; exports</h1>
+    <p class="page-desc">
+      Board-ready documents produced from the same figures the dashboard shows. Charts in the PDF
+      are rendered from the identical Plotly specification used on screen.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-sm" href="{{ url_for('reports.preview') }}" target="_blank" rel="noopener">
+      {{ icon('eye','icon-sm') }} Preview in browser
+    </a>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);">
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('play','icon-sm text-brand') }} Generate a report</h2>
+    </header>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('reports.generate') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <span class="label">Report type</span>
+          <div class="stack gap-2">
+            {% for value, label, description in kinds %}
+              <label class="checkbox" style="padding: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);">
+                <input type="radio" name="kind" value="{{ value }}" {{ 'checked' if loop.first }}
+                       class="radio" style="appearance:none;">
+                <span>
+                  <span class="text-md font-medium" style="display:block;">{{ label }}</span>
+                  <span class="text-sm text-subtle">{{ description }}</span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          <div class="field">
+            <label class="label" for="format">Format</label>
+            <select class="select" id="format" name="format">
+              {% for value, label, description in formats %}
+                <option value="{{ value }}">{{ label }} — {{ description }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="window">Reporting window</label>
+            <select class="select" id="window" name="window">
+              {% for choice in [90, 180, 365, 730] %}
+                <option value="{{ choice }}" {{ 'selected' if choice == 180 }}>Last {{ choice }} days</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block" type="submit">
+          {{ icon('file-text','icon-sm') }} Generate report
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="stack gap-4">
+    {{ callout('The executive report is the one to take to a bank or an investor. It carries the
+                headline KPIs, period comparison, viability breakdown, forecast with intervals, the
+                seasonal factors applied, the open risk register, prioritised recommendations and a
+                methodology appendix stating exactly how every figure was produced.',
+                'info', 'Which report should I use?') }}
+    <section class="card">
+      <div class="card-body">
+        <h3 class="card-title mb-3">{{ icon('printer','icon-sm text-brand') }} Print view</h3>
+        <p class="text-md text-muted mb-4">
+          A browser-native version of the executive report with a print stylesheet, for when you
+          want a quick hard copy without generating a file.
+        </p>
+        <a class="btn btn-block" href="{{ url_for('reports.preview') }}" target="_blank" rel="noopener">
+          Open print view
+        </a>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">Generated reports</h2>
+    <span class="text-sm text-subtle">{{ reports|length }}</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Title</th><th>Type</th><th>Format</th><th>Period</th>
+            <th class="num">Size</th><th class="num">Downloads</th><th>Created</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for report in reports %}
+          <tr>
+            <td class="strong">{{ report.title }}</td>
+            <td>{{ badge(report.kind|title, 'neutral') }}</td>
+            <td>{{ badge(report.format|upper, 'primary') }}</td>
+            <td>
+              {% if report.period_start %}
+                {{ report.period_start|date_h('%d %b %y') }} – {{ report.period_end|date_h('%d %b %y') }}
+              {% else %}—{% endif %}
+            </td>
+            <td class="num">{{ report.file_size|file_size }}</td>
+            <td class="num">{{ report.download_count }}</td>
+            <td>{{ report.created_at|time_ago }}</td>
+            <td>
+              <div class="row gap-1">
+                <a class="btn btn-ghost btn-sm btn-icon" href="{{ url_for('reports.download', report_id=report.id) }}"
+                   aria-label="Download">{{ icon('download','icon-sm') }}</a>
+                <form method="post" action="{{ url_for('reports.delete', report_id=report.id) }}"
+                      data-confirm="Delete this report?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete">
+                    {{ icon('trash-2','icon-sm') }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8">
+            {{ empty_state('No reports yet', 'Generate your first report using the panel above.', 'file-text') }}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

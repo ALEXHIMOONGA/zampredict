@@ -1,0 +1,83 @@
+{# ---------------------------------------------------------------------------
+   The shell for ZamPredict Simple.
+
+   Deliberately not an extension of layouts/app.html: that shell is built
+   around a sidebar of twelve destinations, which is exactly what this
+   interface exists to avoid. It is also deliberately not an extension of
+   layouts/base.html, because that file loads five stylesheets — this one
+   loads two, which matters on a slow connection.
+
+   Kept from the shared shell: the CSRF meta tag, the icon sprite, the
+   flash-message mechanism (rendered as banners here, not as toasts that
+   disappear before a hesitant reader has finished them) and asset_url()
+   cache-busting.
+   --------------------------------------------------------------------------- #}
+{% from "partials/macros.html" import icon %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#1B4DFF">
+  <meta name="description" content="{{ APP_NAME }} — a simple way to see how your business is doing.">
+  <title>{% block title %}My business{% endblock %} · {{ APP_NAME }}</title>
+
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/simple.css') }}">
+</head>
+<body class="simple-body">
+  <a class="s-skip" href="#main">Skip to the main part of this page</a>
+  {% include "partials/icons.html" %}
+
+  <header class="s-top">
+    <a class="s-brand" href="{{ url_for('simple.home') }}">
+      <span class="s-brand-mark">{{ icon('trending-up') }}</span>
+      <span class="s-brand-text">
+        <span class="s-brand-name">{{ APP_NAME }}</span>
+        {% if active_business %}
+          <span class="s-brand-sub">{{ active_business.display_name }}</span>
+        {% endif %}
+      </span>
+    </a>
+    {# One nav element, two positions. CSS pins it to the bottom of the
+       viewport on a phone and leaves it in the header row on a desktop, so
+       there is only ever one copy in the accessibility tree. #}
+    {% include "simple/_nav.html" %}
+  </header>
+
+  <main class="s-main" id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="s-flashes">
+          {% for category, message in messages %}
+            {% set tone = {'error': 'watch', 'danger': 'watch', 'warning': 'watch',
+                           'success': 'good', 'info': 'steady', 'message': 'steady'}.get(category, 'steady') %}
+            <p class="s-flash" data-tone="{{ tone }}">
+              {{ icon('info' if tone == 'steady' else ('check-circle' if tone == 'good' else 'alert-triangle')) }}
+              <span>{{ message }}</span>
+            </p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <div class="s-switch">
+      <a href="{{ url_for('dashboard.overview') }}">
+        {{ icon('layout-dashboard', 'icon-sm') }} Switch to the full version
+      </a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">{{ icon('log-out', 'icon-sm') }} Sign out</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="{{ asset_url('js/core/app.js') }}" nonce="{{ csp_nonce }}" defer></script>
+  <script src="{{ asset_url('js/pages/simple.js') }}" nonce="{{ csp_nonce }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

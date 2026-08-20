@@ -1,0 +1,181 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, pagination, sortable, empty_state %}
+
+{% block title %}Data{% endblock %}
+{% block topbar_title %}Data workspace{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-sm" href="{{ url_for('data.export_csv', **request.args) }}">
+  {{ icon('download', 'icon-sm') }} Export CSV
+</a>
+<a class="btn btn-primary btn-sm" href="{{ url_for('data.import_wizard') }}">
+  {{ icon('upload', 'icon-sm') }} Import
+</a>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('database', 'icon-lg text-brand') }} Sales records</h1>
+    <p class="page-desc">
+      {{ '{:,}'.format(totals.records) }} records · {{ totals.revenue|money(0) }} lifetime revenue ·
+      {{ totals.trading_days }} trading days · {{ totals.average_basket|money(0) }} average basket
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-sm" href="{{ url_for('data.products') }}">{{ icon('tag', 'icon-sm') }} Product lines</a>
+    <a class="btn btn-sm" href="{{ url_for('data.expenses') }}">{{ icon('receipt', 'icon-sm') }} Expenses</a>
+    <a class="btn btn-sm" href="{{ url_for('data.inventory') }}">{{ icon('package', 'icon-sm') }} Inventory</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('data.new_record') }}">{{ icon('plus', 'icon-sm') }} Add record</a>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);">
+  <section class="card">
+    <form method="get" class="table-toolbar">
+      <div class="search-box grow" style="width: auto; max-width: 320px;">
+        {{ icon('search', 'icon-sm') }}
+        <input class="input" type="search" name="q" value="{{ page_request.search or '' }}"
+               placeholder="Search product line, channel or date…" data-search-input data-global-search
+               aria-label="Search records">
+      </div>
+      <select class="select" name="category" data-auto-submit aria-label="Filter by product line" style="width: auto;">
+        <option value="">All product lines</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {{ 'selected' if request.args.get('category') == category.id|string }}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <select class="select" name="channel" data-auto-submit aria-label="Filter by channel" style="width: auto;">
+        <option value="">All channels</option>
+        {% for channel in channels %}
+          <option value="{{ channel }}" {{ 'selected' if request.args.get('channel') == channel }}>
+            {{ channel|replace('_',' ')|title }}
+          </option>
+        {% endfor %}
+      </select>
+      <input class="input" type="date" name="from" value="{{ request.args.get('from','') }}"
+             data-auto-submit aria-label="From date" style="width: auto;">
+      <input class="input" type="date" name="to" value="{{ request.args.get('to','') }}"
+             data-auto-submit aria-label="To date" style="width: auto;">
+      {% if request.args %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('data.index') }}">{{ icon('x', 'icon-sm') }} Clear</a>
+      {% endif %}
+    </form>
+
+    <form method="post" action="{{ url_for('data.bulk_records') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="table-toolbar hidden" data-bulk-bar style="background: var(--accent-subtle);">
+        <span class="text-sm font-medium"><strong data-bulk-count>0</strong> selected</span>
+        <button class="btn btn-sm" type="submit" name="action" value="export">
+          {{ icon('download', 'icon-sm') }} Export selection
+        </button>
+        <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete"
+                onclick="return confirm('Delete the selected records? This cannot be undone.')">
+          {{ icon('trash-2', 'icon-sm') }} Delete
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 40px;">
+                <input type="checkbox" data-select-all aria-label="Select all rows">
+              </th>
+              <th>{{ sortable('Date', 'transaction_date', 'data.index') }}</th>
+              <th>Product line</th>
+              <th class="num">{{ sortable('Quantity', 'quantity', 'data.index') }}</th>
+              <th class="num">Unit price</th>
+              <th class="num">{{ sortable('Revenue', 'revenue', 'data.index') }}</th>
+              <th class="num">Gross profit</th>
+              <th class="num">{{ sortable('Customers', 'customer_count', 'data.index') }}</th>
+              <th>Channel</th>
+              <th style="width: 48px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in page.items %}
+              <tr>
+                <td><input type="checkbox" name="record_ids" value="{{ record.id }}" data-row-select
+                           aria-label="Select record {{ record.id }}"></td>
+                <td class="strong">{{ record.transaction_date|date_h }}</td>
+                <td>{{ record.category.name if record.category else '—' }}</td>
+                <td class="num">{{ '%.1f'|format(record.quantity) }}</td>
+                <td class="num">{{ record.unit_price|money }}</td>
+                <td class="num strong">{{ record.revenue|money }}</td>
+                <td class="num {{ 'text-success' if record.gross_profit > 0 else 'text-danger' }}">
+                  {{ record.gross_profit|money }}
+                </td>
+                <td class="num">{{ record.customer_count }}</td>
+                <td>{{ badge(record.channel|replace('_',' ')|title, 'neutral') }}</td>
+                <td>
+                  <button class="btn btn-ghost btn-sm btn-icon" type="submit"
+                          formaction="{{ url_for('data.delete_record', record_id=record.id) }}"
+                          formmethod="post"
+                          onclick="return confirm('Delete this record?')"
+                          aria-label="Delete record">
+                    {{ icon('trash-2', 'icon-sm') }}
+                  </button>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="10">
+                {{ empty_state('No records match',
+                               'Adjust the filters, or import a spreadsheet to get started.',
+                               'database', url_for('data.import_wizard'), 'Import data') }}
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {{ pagination(page, 'data.index', 'records') }}
+    </form>
+  </section>
+
+  <aside class="stack gap-4">
+    <section class="card">
+      <header class="card-header">
+        <h3 class="card-title">{{ icon('upload', 'icon-sm text-brand') }} Recent imports</h3>
+      </header>
+      <div class="card-body stack gap-3">
+        {% for dataset in datasets %}
+          <a class="row gap-3" href="{{ url_for('data.dataset_detail', dataset_id=dataset.id) }}">
+            <span class="insight-mark">{{ icon('file-spreadsheet', 'icon-sm') }}</span>
+            <span class="grow" style="min-width:0;">
+              <span class="text-md font-medium truncate" style="display:block;">{{ dataset.original_filename }}</span>
+              <span class="text-xs text-subtle">
+                {{ '{:,}'.format(dataset.accepted_rows) }} rows · {{ dataset.created_at|time_ago }}
+              </span>
+            </span>
+            {{ status_badge(dataset.status) }}
+          </a>
+        {% else %}
+          <p class="text-sm text-subtle">No imports yet.</p>
+        {% endfor %}
+      </div>
+      <footer class="card-footer">
+        <a href="{{ url_for('data.import_wizard') }}">Import another file →</a>
+      </footer>
+    </section>
+
+    <section class="card">
+      <header class="card-header">
+        <h3 class="card-title">{{ icon('info', 'icon-sm text-brand') }} Data quality</h3>
+      </header>
+      <div class="card-body">
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Records</dt><dd>{{ '{:,}'.format(totals.records) }}</dd></div>
+          <div class="stat-row"><dt>Trading days</dt><dd>{{ totals.trading_days }}</dd></div>
+          <div class="stat-row"><dt>Units sold</dt><dd>{{ '{:,.0f}'.format(totals.quantity) }}</dd></div>
+          <div class="stat-row"><dt>Customers</dt><dd>{{ '{:,}'.format(totals.customers) }}</dd></div>
+          <div class="stat-row"><dt>Gross profit</dt><dd>{{ totals.gross_profit|money(0) }}</dd></div>
+          <div class="stat-row"><dt>Avg daily revenue</dt><dd>{{ totals.average_daily_revenue|money(0) }}</dd></div>
+        </dl>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

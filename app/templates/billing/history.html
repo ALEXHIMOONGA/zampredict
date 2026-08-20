@@ -1,0 +1,172 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, callout, empty_state, stat_row %}
+
+{% block title %}Payments{% endblock %}
+{% block topbar_title %}Plan and payments{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset_url('css/billing.css') }}">
+{% endblock %}
+
+{% set payment_tones = {'completed':'success', 'failed':'danger', 'rejected':'danger',
+                        'cancelled':'neutral', 'duplicate_ignored':'neutral',
+                        'pending':'warning', 'accepted':'info', 'submitted':'info'} %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('receipt', 'icon-lg text-brand') }} Plan and payments</h1>
+    <p class="page-desc">Your current plan, what you have paid, and every payment attempt.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('billing.pricing') }}">
+      {{ icon('table', 'icon-sm') }} Compare plans
+    </a>
+    {% if not entitlements.is_pro or entitlements.on_trial %}
+      <a class="btn btn-primary" href="{{ url_for('billing.checkout') }}">
+        {{ icon('wallet', 'icon-sm') }} Upgrade to Pro
+      </a>
+    {% endif %}
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--space-6); align-items: start;">
+
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h2 class="card-title">{{ icon('shield-check', 'icon-sm text-brand') }} Your plan</h2>
+        <p class="card-subtitle">{{ subscription.state_label }}</p>
+      </div>
+      {{ badge(entitlements.badge, 'success' if entitlements.is_pro else 'neutral', dot=true) }}
+    </header>
+    <div class="card-body">
+      <dl class="stat-list">
+        {{ stat_row('Plan', entitlements.plan.name) }}
+        {{ stat_row('Status', subscription.status|replace('_',' ')|title) }}
+        {% if subscription.billing_cycle %}
+          {{ stat_row('You pay', 'Every month' if subscription.billing_cycle == 'monthly' else 'Once a year') }}
+        {% endif %}
+        {% if subscription.expires_at %}
+          {{ stat_row('Runs until', subscription.expires_at|date_h('%d %B %Y')) }}
+        {% endif %}
+        {{ stat_row('Paid so far', 'K{:,.0f}'.format(subscription.lifetime_paid_zmw or 0)) }}
+        {{ stat_row('Payments made', subscription.renewal_count or 0) }}
+      </dl>
+
+      {% if subscription.comped %}
+        <div class="mt-4">
+          {{ callout('Pro has been granted to this account at no charge. There is nothing to pay.',
+                     'success', 'Complimentary access') }}
+        </div>
+      {% elif entitlements.on_trial %}
+        <div class="mt-4">
+          {{ callout('Your free trial ends in ' ~ entitlements.trial_days_left ~ ' day' ~
+                     ('' if entitlements.trial_days_left == 1 else 's') ~
+                     '. Upgrade before then and nothing switches off.', 'info', 'Trial running') }}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if subscription.status == 'active' and not subscription.comped %}
+      <footer class="card-footer">
+        <details>
+          <summary class="text-md">Stop automatic renewal</summary>
+          <form method="post" action="{{ url_for('billing.cancel') }}" class="mt-4"
+                data-confirm="Stop renewing your Pro plan? You keep Pro until the period you have paid for ends.">
+            {{ cancel_form.hidden_tag() }}
+            <div class="field">
+              {{ cancel_form.reason.label(class="label") }}
+              {{ cancel_form.reason(class="textarea") }}
+              <p class="hint">{{ cancel_form.reason.description }}</p>
+            </div>
+            {{ cancel_form.submit(class="btn btn-danger") }}
+          </form>
+        </details>
+      </footer>
+    {% elif subscription.status == 'cancelled' and entitlements.is_pro %}
+      <footer class="card-footer">
+        Renewal is off. Pro ends on
+        {{ subscription.current_period_end|date_h('%d %B %Y') if subscription.current_period_end else 'the end of your period' }}.
+        <a href="{{ url_for('billing.checkout') }}">Start paying again</a>.
+      </footer>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h2 class="card-title">{{ icon('coins', 'icon-sm text-brand') }} Payment history</h2>
+        <p class="card-subtitle">Every request we sent to your phone, whether or not it succeeded.</p>
+      </div>
+    </header>
+    {% if payments %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Paid from</th>
+              <th>For</th>
+              <th class="num">Amount</th>
+              <th>Result</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td>
+                  <div class="strong">{{ payment.created_at|date_h('%d %b %Y') }}</div>
+                  <div class="text-xs text-subtle">{{ payment.created_at|time_ago }}</div>
+                </td>
+                <td>
+                  <div class="strong">{{ payment.network_enum.short_label }}</div>
+                  <div class="text-xs text-subtle tabular">{{ payment.phone_number|msisdn }}</div>
+                </td>
+                <td>
+                  {{ 'One year of Pro' if payment.billing_cycle == 'annual' else 'One month of Pro' }}
+                  {% if payment.is_simulated %}
+                    <div class="text-xs text-subtle">Demonstration payment</div>
+                  {% endif %}
+                </td>
+                <td class="num">K{{ '{:,.0f}'.format(payment.amount) }}</td>
+                <td>
+                  {{ badge(payment.status_enum.label, payment_tones.get(payment.status, 'neutral')) }}
+                  {% if payment.failure_message %}
+                    <div class="text-xs text-subtle" style="max-width: 32ch;">
+                      {{ payment.failure_message }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if payment.is_open %}
+                    <a class="btn btn-sm"
+                       href="{{ url_for('billing.payment_status', public_id=payment.public_id) }}">
+                      {{ icon('eye', 'icon-sm') }} Check
+                    </a>
+                  {% else %}
+                    <span class="text-xs text-subtle tabular">
+                      {{ payment.deposit_id[:8]|upper }}
+                    </span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <footer class="card-footer">
+        Showing your last {{ payments|length }} payment{{ '' if payments|length == 1 else 's' }}.
+        A failed attempt never takes money from your wallet.
+      </footer>
+    {% else %}
+      <div class="card-body">
+        {{ empty_state('No payments yet',
+                       'You have not paid for anything. Your trial and the free plan cost nothing.',
+                       'receipt', url_for('billing.pricing'), 'See the plans') }}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

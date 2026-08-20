@@ -1,0 +1,10 @@
+{% extends "emails/base_email.html" %}
+{% block body %}
+  <h1 style="margin:0 0 12px;font-size:20px;color:#101828;">Confirm your email address</h1>
+  <p style="margin:0 0 20px;">Hello {{ user.full_name.split()[0] }}, please confirm this address so we can send you password resets and the insights you have opted into.</p>
+  <p style="margin:0 0 24px;">
+    <a href="{{ link }}" style="display:inline-block;background:#1B4DFF;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600;font-size:14px;">Confirm email address</a>
+  </p>
+  <p style="margin:0;color:#64748B;font-size:13px;">If the button does not work, paste this into your browser:<br>
+    <span style="word-break:break-all;color:#1B4DFF;">{{ link }}</span></p>
+{% endblock %}

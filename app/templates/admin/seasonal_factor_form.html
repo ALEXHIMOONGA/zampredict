@@ -1,0 +1,76 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, callout %}
+
+{% block title %}{{ 'Edit factor' if factor else 'New factor' }}{% endblock %}
+{% block topbar_title %}Seasonal factor{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.seasonal_factors') }}">Seasonal factors</a>{{ icon('chevron-right','icon-sm') }}
+  <span>{{ factor.name if factor else 'New' }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">
+      {{ icon('calendar-days','icon-lg text-brand') }}
+      {{ factor.name if factor else 'Add a seasonal factor' }}
+    </h1>
+    <p class="page-desc">
+      Factors are matched to a business by region and sector, then converted into model regressors.
+    </p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <section class="card mb-5">
+      <header class="card-header"><h2 class="card-title">Definition</h2></header>
+      <div class="card-body">
+        {{ field(form.name, placeholder='Kuomboka Ceremony') }}
+        <div class="grid grid-3" style="gap: var(--space-4);">
+          {{ field(form.factor_type) }}
+          {{ field(form.region_code) }}
+          {{ field(form.sector_code) }}
+        </div>
+        <div class="grid grid-4" style="gap: var(--space-4);">
+          {{ field(form.start_month) }}
+          {{ field(form.start_day) }}
+          {{ field(form.end_month) }}
+          {{ field(form.end_day) }}
+        </div>
+      </div>
+    </section>
+
+    <section class="card mb-5">
+      <header class="card-header"><h2 class="card-title">Effect</h2></header>
+      <div class="card-body">
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.impact_multiplier, placeholder='1.75') }}
+          {{ field(form.confidence, placeholder='0.85') }}
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.lead_days) }}
+          {{ field(form.lag_days) }}
+        </div>
+        {{ field(form.description) }}
+        <label class="switch">
+          {{ form.is_active() }}<span>Active — include in forecasts</span>
+        </label>
+      </div>
+    </section>
+
+    <div class="row gap-3">
+      {{ form.submit(class="btn btn-primary btn-lg") }}
+      <a class="btn btn-lg" href="{{ url_for('admin.seasonal_factors') }}">Cancel</a>
+    </div>
+  </form>
+
+  <aside>
+    {{ callout('A national factor applies everywhere; a provincial one overrides the national entry
+                of the same name for businesses in that province. Leaving the sector blank applies
+                the factor to every sector.', 'info', 'Matching rules') }}
+  </aside>
+</div>
+{% endblock %}

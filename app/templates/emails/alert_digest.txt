@@ -1,0 +1,11 @@
+{{ alerts|length }} new insight(s) for {{ business.display_name }}
+
+{% for alert in alerts %}
+[{{ alert.severity|upper }}] {{ alert.title }}
+{{ alert.message }}
+{% if alert.recommendation %}Do this: {{ alert.recommendation }}{% endif %}
+
+{% endfor %}
+Open the alert centre: {{ link }}
+
+-- ZamPredict

@@ -1,0 +1,86 @@
+{% extends "layouts/base.html" %}
+{% from "partials/macros.html" import field, icon, callout %}
+
+{% block title %}Set up your business{% endblock %}
+
+{% block layout %}
+<div style="min-height: 100vh; background: var(--bg-app);">
+  <header class="public-nav">
+    <a class="row gap-3" href="{{ url_for('public.landing') }}">
+      <span class="brand-mark">{{ icon('trending-up') }}</span>
+      <span class="brand-name">{{ APP_NAME }}</span>
+    </a>
+    <div class="public-nav-actions">
+      <span class="text-sm text-muted">{{ current_user.email }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+
+  <main id="main" class="section-tight">
+    <div class="container-narrow">
+      <div class="mb-8" style="text-align:center;">
+        <span class="eyebrow">{{ icon('building-2', 'icon-sm') }} Step 1 of 2</span>
+        <h1 class="section-title">Tell us about your business</h1>
+        <p class="section-lede" style="margin-inline:auto;">
+          Sector and province determine which seasonal events apply to your forecasts, so these two
+          answers matter more than any other. Everything here can be changed later.
+        </p>
+      </div>
+
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="card mb-6">
+          <div class="card-header">
+            <h2 class="card-title">{{ icon('store', 'icon-sm text-brand') }} Identity</h2>
+          </div>
+          <div class="card-body">
+            {{ field(form.name, placeholder='Mwale General Dealers') }}
+            {{ field(form.trading_name, placeholder='The name customers know you by') }}
+            <div class="grid grid-2" style="gap: var(--space-4);">
+              {{ field(form.sector_id) }}
+              {{ field(form.region_id) }}
+            </div>
+            <div class="grid grid-2" style="gap: var(--space-4);">
+              {{ field(form.city, placeholder='Lusaka') }}
+              {{ field(form.founded_on) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">{{ icon('wallet', 'icon-sm text-brand') }} Operating baseline</h2>
+              <p class="card-subtitle">Used for margin, profit and cash-runway calculations.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="grid grid-3" style="gap: var(--space-4);">
+              {{ field(form.employee_count) }}
+              {{ field(form.monthly_operating_cost, placeholder='45000') }}
+              {{ field(form.opening_cash_balance, placeholder='120000') }}
+            </div>
+            {{ field(form.description, placeholder='What the business sells and who it sells to.') }}
+          </div>
+        </div>
+
+        <div class="mb-6">
+          {{ callout('Once the profile is saved you will be taken straight to the import wizard.
+                      Bring a CSV or Excel export of your sales — column names are matched
+                      automatically and you get a validation report before anything is committed.',
+                      'info', 'What happens next') }}
+        </div>
+
+        <div class="row gap-3">
+          {{ form.submit(class="btn btn-primary btn-lg", value="Create business and continue") }}
+          <a class="btn btn-lg" href="{{ url_for('public.landing') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, empty_state, callout %}
+
+{% block title %}Anomalies{% endblock %}
+{% block topbar_title %}Anomaly detection{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('alert-triangle', 'icon-lg text-brand') }} Anomaly detection</h1>
+    <p class="page-desc">
+      Trading days that fall well outside the seasonally-adjusted baseline, identified by an
+      Isolation Forest and confirmed against a robust residual z-score.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('forecasting.train') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="model" value="anomaly">
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('refresh-cw', 'icon-sm') }} Re-run scan</button>
+    </form>
+  </div>
+</header>
+
+<div class="grid grid-4 mb-6">
+  <div class="card admin-counter">
+    <div class="admin-counter-value">{{ summary.total }}</div>
+    <div class="admin-counter-label">Total flagged</div>
+  </div>
+  <div class="card admin-counter">
+    <div class="admin-counter-value text-success">{{ summary.spikes }}</div>
+    <div class="admin-counter-label">Unusually high</div>
+  </div>
+  <div class="card admin-counter">
+    <div class="admin-counter-value text-danger">{{ summary.drops }}</div>
+    <div class="admin-counter-label">Unusually low</div>
+  </div>
+  <div class="card admin-counter">
+    <div class="admin-counter-value">
+      {% if summary.worst %}{{ '%+.0f'|format(summary.worst.deviation_pct) }}%{% else %}—{% endif %}
+    </div>
+    <div class="admin-counter-label">Largest deviation</div>
+  </div>
+</div>
+
+{{ chart_card('anomaly-chart', chart, 'Trading history with flagged days',
+              'Triangles mark days the detector considers unusual once seasonality is accounted for',
+              height=400, size='chart-lg') }}
+
+<section class="card mt-6">
+  <header class="card-header">
+    <h3 class="card-title">Flagged days</h3>
+    <span class="text-sm text-subtle">{{ events|length }} shown</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Date</th><th>Direction</th><th class="num">Actual</th><th class="num">Expected</th>
+            <th class="num">Deviation</th><th class="num">Score</th><th>Explanation</th></tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td class="strong">{{ event.observed_on|date_h }}</td>
+            <td>{{ badge('High' if event.direction == 'up' else 'Low',
+                         'success' if event.direction == 'up' else 'danger', dot=true) }}</td>
+            <td class="num">{{ event.observed_value|money(0) }}</td>
+            <td class="num text-subtle">{{ (event.expected_value or 0)|money(0) }}</td>
+            <td class="num {{ 'text-success' if (event.deviation_pct or 0) > 0 else 'text-danger' }}">
+              {{ '%+.0f'|format(event.deviation_pct or 0) }}%
+            </td>
+            <td class="num">{{ '%.2f'|format(event.anomaly_score) }}</td>
+            <td class="text-sm">{{ event.explanation }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">
+            {{ empty_state('No anomalies detected',
+                           'Either your trading is very consistent, or the scan has not been run yet.
+                            Use the button above to run it.', 'check-circle') }}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

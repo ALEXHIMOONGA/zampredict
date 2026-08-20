@@ -1,0 +1,220 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, callout %}
+
+{% block title %}Pay with mobile money{% endblock %}
+{% block topbar_title %}Upgrade to Pro{% endblock %}
+{% block topbar_sub %}Pay with mobile money{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset_url('css/billing.css') }}">
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('wallet', 'icon-lg text-brand') }} Pay with mobile money</h1>
+    <p class="page-desc">
+      Three things to choose, then we send a request to your phone. Nothing is taken from your
+      wallet until you type your own PIN.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('billing.pricing') }}">
+      {{ icon('help-circle', 'icon-sm') }} See what is included
+    </a>
+  </div>
+</header>
+
+{% if open_payment %}
+  <div class="callout callout-warning mb-6">
+    {{ icon('clock', 'callout-icon') }}
+    <div class="callout-body">
+      <div class="callout-title">You already have a payment waiting</div>
+      A request for K{{ '{:,.0f}'.format(open_payment.amount) }} was sent to
+      {{ open_payment.phone_number|msisdn }}.
+      <a href="{{ url_for('billing.payment_status', public_id=open_payment.public_id) }}">
+        Check it here
+      </a>
+      before starting another one.
+    </div>
+  </div>
+{% endif %}
+
+{% if simulated %}
+  <div class="callout callout-info mb-6 sim-banner">
+    {{ icon('info', 'callout-icon') }}
+    <div class="callout-body">
+      <div class="callout-title">Demonstration mode — no real money moves</div>
+      No PawaPay token is configured, so payments are simulated end to end. Any valid Zambian
+      number completes after a few seconds. To see a failure instead, use a number ending in
+      <code>000000</code> (not enough money), <code>111111</code> (payer declined) or
+      <code>222222</code> (no answer). A number ending in <code>999999</code> completes instantly.
+    </div>
+  </div>
+{% endif %}
+
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+
+  <div class="grid" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-6); align-items: start;">
+    <div class="stack gap-6">
+
+      <!-- Step 1 -->
+      <section class="card">
+        <header class="card-header">
+          <div>
+            <h2 class="card-title">1. How often do you want to pay?</h2>
+            <p class="card-subtitle">Paying for a year is cheaper — {{ annual_months_free }} months free.</p>
+          </div>
+        </header>
+        <div class="card-body">
+          <div class="cycle-toggle">
+            {% for option in form.billing_cycle %}
+              {% set annual = option.data == 'annual' %}
+              <label class="choice">
+                {{ option(**{'data-cycle': option.data,
+                             'data-amount': (pro_plan.annual_price if annual else pro_plan.monthly_price)}) }}
+                <span class="choice-body">
+                  <span class="choice-mark" aria-hidden="true"></span>
+                  <span class="grow">
+                    <span class="choice-title">
+                      K{{ '{:,.0f}'.format(pro_plan.annual_price if annual else pro_plan.monthly_price) }}
+                      <span class="text-md text-subtle">{{ 'a year' if annual else 'a month' }}</span>
+                    </span>
+                    <span class="choice-note">
+                      {% if annual %}
+                        Works out at K{{ '{:,.0f}'.format(annual_monthly_equivalent) }} a month.
+                        You save K{{ '{:,.0f}'.format(annual_saving) }}.
+                      {% else %}
+                        Pay again next month. Stop whenever you like.
+                      {% endif %}
+                    </span>
+                  </span>
+                  {% if annual %}{{ badge('Best value', 'success') }}{% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.billing_cycle.errors %}
+            <p class="error-text mt-3">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section class="card">
+        <header class="card-header">
+          <div>
+            <h2 class="card-title">2. Which mobile money do you use?</h2>
+            <p class="card-subtitle">Choose the network your paying number belongs to.</p>
+          </div>
+        </header>
+        <div class="card-body">
+          <div class="stack gap-3">
+            {% for option in form.network %}
+              {% set card = networks | selectattr('value', 'equalto', option.data) | first %}
+              {% set down = availability.get(option.data) is sameas false %}
+              <label class="choice">
+                {{ option(**({'disabled': True} if down else {})) }}
+                <span class="choice-body">
+                  <span class="choice-mark" aria-hidden="true"></span>
+                  <span class="choice-icon">{{ icon(card.icon) }}</span>
+                  <span class="grow">
+                    <span class="choice-title">{{ card.name }}</span>
+                    <span class="choice-note">Numbers starting {{ card.prefixes }}</span>
+                  </span>
+                  {% if down %}{{ badge('Unavailable now', 'danger') }}{% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.network.errors %}
+            <p class="error-text mt-3">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Step 3 -->
+      <section class="card">
+        <header class="card-header">
+          <div>
+            <h2 class="card-title">3. Which number should we send the request to?</h2>
+            <p class="card-subtitle">Have that phone next to you — the PIN prompt arrives in seconds.</p>
+          </div>
+        </header>
+        <div class="card-body">
+          <div class="field">
+            {{ form.phone.label(class="label") }}
+            {{ form.phone(class="input pay-input" + (" is-invalid" if form.phone.errors else ""),
+                          **{'data-phone-input': '1'}) }}
+            <p class="hint">{{ form.phone.description }}</p>
+            {% for error in form.phone.errors %}
+              <p class="error-text">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+            {% endfor %}
+            <p class="hint" data-phone-hint hidden></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Summary -->
+    <aside class="card pay-summary">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('receipt', 'icon-sm text-brand') }} What you are paying for</h2>
+      </header>
+      <div class="card-body">
+        <dl class="stat-list mb-4">
+          <div class="stat-row">
+            <dt>Plan</dt>
+            <dd>ZamPredict {{ pro_plan.name }}</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Billed</dt>
+            <dd data-summary-cycle>Every month</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Covers</dt>
+            <dd data-summary-period>The next 30 days</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Currency</dt>
+            <dd>Zambian Kwacha (ZMW)</dd>
+          </div>
+        </dl>
+
+        <div class="pay-total mb-6">
+          <span>Total today</span>
+          <span data-summary-total>K{{ '{:,.0f}'.format(pro_plan.monthly_price) }}</span>
+        </div>
+
+        {{ form.submit(class="btn btn-primary btn-xl btn-block") }}
+
+        <p class="text-sm text-subtle text-center mt-4">
+          {{ icon('lock', 'icon-sm') }}
+          We never see or store your PIN. You approve the payment on your own handset.
+        </p>
+      </div>
+      <footer class="card-footer">
+        {{ mode_label }} · Payments processed by PawaPay
+      </footer>
+    </aside>
+  </div>
+</form>
+
+<section class="card mt-6">
+  <header class="card-header">
+    <h2 class="card-title">{{ icon('help-circle', 'icon-sm text-brand') }} What happens next</h2>
+  </header>
+  <div class="card-body">
+    <div class="wait-steps" style="margin-top: 0;">
+      <div class="wait-step">Your phone buzzes with a request from your mobile money service.</div>
+      <div class="wait-step">You check the amount, then type your Mobile Money PIN to approve it.</div>
+      <div class="wait-step">This page turns green and every Pro tool unlocks straight away.</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/pages/checkout.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

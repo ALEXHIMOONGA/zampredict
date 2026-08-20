@@ -1,0 +1,21 @@
+{# The whole interface, in five words. Icons always carry their label — an
+   icon on its own is a guessing game for somebody who has not used software
+   like this before. #}
+{% from "partials/macros.html" import icon %}
+{% set items = [
+  ('simple.home',      'store',          'Home'),
+  ('simple.add_sales', 'plus',           'Add'),
+  ('simple.sales',     'scroll-text',    'My sales'),
+  ('simple.forecast',  'calendar-days',  'Coming'),
+  ('simple.help_page', 'help-circle',    'Help'),
+] %}
+<nav class="s-nav" aria-label="Main menu">
+  {% for endpoint, icon_name, label in items %}
+    {% set is_here = request.endpoint == endpoint %}
+    <a class="s-nav-item{{ ' is-here' if is_here }}" href="{{ url_for(endpoint) }}"
+       {% if is_here %}aria-current="page"{% endif %}>
+      {{ icon(icon_name) }}
+      <span>{{ label }}</span>
+    </a>
+  {% endfor %}
+</nav>

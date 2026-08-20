@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1B4DFF">
+  <meta name="description" content="{% block meta_description %}{{ APP_TAGLINE }}. Seasonal demand forecasting, viability scoring, intelligent alerts and scenario planning built for Zambian SMEs.{% endblock %}">
+  <title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ APP_NAME }}</title>
+
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/base.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/layout.css') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/pages.css') }}">
+  {% block head %}{% endblock %}
+
+  <script nonce="{{ csp_nonce }}">
+    (function () {
+      try {
+        var stored = localStorage.getItem("zampredict.theme");
+        if (stored) document.documentElement.setAttribute("data-theme", stored);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% include "partials/icons.html" %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div data-flash
+             data-flash-tone="{{ {'error':'danger','message':'info'}.get(category, category) }}"
+             data-flash-message="{{ message }}" hidden></div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% block layout %}{% endblock %}
+
+  <div class="toast-stack" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='vendor/plotly.min.js') }}" nonce="{{ csp_nonce }}" defer></script>
+  <script src="{{ asset_url('js/core/app.js') }}" nonce="{{ csp_nonce }}" defer></script>
+  <script src="{{ asset_url('js/core/charts.js') }}" nonce="{{ csp_nonce }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

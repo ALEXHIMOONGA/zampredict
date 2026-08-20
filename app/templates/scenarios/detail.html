@@ -1,0 +1,106 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, bare_chart %}
+
+{% block title %}{{ scenario.name }}{% endblock %}
+{% block topbar_title %}Saved scenario{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('scenarios.index') }}">Simulator</a>{{ icon('chevron-right','icon-sm') }}
+  <span>{{ scenario.name }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('sliders-horizontal','icon-lg text-brand') }} {{ scenario.name }}</h1>
+    <p class="page-desc">
+      {{ scenario.horizon_days }}-day projection saved {{ scenario.created_at|datetime_h }}
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('scenarios.pin', scenario_id=scenario.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm" type="submit">
+        {{ icon('star','icon-sm') }} {{ 'Unpin' if scenario.is_pinned else 'Pin' }}
+      </button>
+    </form>
+    <form method="post" action="{{ url_for('scenarios.delete', scenario_id=scenario.id) }}"
+          data-confirm="Delete this scenario?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger btn-sm" type="submit">{{ icon('trash-2','icon-sm') }} Delete</button>
+    </form>
+  </div>
+</header>
+
+<div class="card mb-6">
+  <div class="card-body">
+    <p class="text-md text-muted">{{ scenario.description }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-6">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Baseline</h2></header>
+    <div class="card-body">
+      <dl class="stat-list">
+        {% for key, value in (scenario.baseline or {}).items() %}
+          {% if value is number %}
+            <div class="stat-row">
+              <dt>{{ key|replace('_',' ')|title }}</dt>
+              <dd>{{ '{:,.2f}'.format(value) if value|abs < 1000 else '{:,.0f}'.format(value) }}</dd>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Scenario</h2></header>
+    <div class="card-body">
+      <dl class="stat-list">
+        {% for key, value in (scenario.projection or {}).items() %}
+          {% if value is number %}
+            <div class="stat-row">
+              <dt>{{ key|replace('_',' ')|title }}</dt>
+              <dd>{{ '{:,.2f}'.format(value) if value|abs < 1000 else '{:,.0f}'.format(value) }}</dd>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+</div>
+
+<section class="card mb-6">
+  <header class="card-header"><h2 class="card-title">Assumptions used</h2></header>
+  <div class="card-body">
+    <div class="row gap-2 wrap">
+      {% for key, value in (scenario.assumptions or {}).items() %}
+        {% set spec = levers.get(key) %}
+        {% if spec and (value|float - spec.default|float)|abs > 0.0001 %}
+          <span class="chip">
+            {{ icon(spec.icon, 'icon-sm') }}
+            {{ spec.label }}: <strong>{{ '%+g'|format(value) }}{{ spec.unit }}</strong>
+          </span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="card mb-6">
+  <header class="card-header"><h2 class="card-title">Revenue path</h2></header>
+  <div class="card-body">{{ bare_chart('saved-revenue', charts.revenue, height=320) }}</div>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Daily net profit</h2></header>
+    <div class="card-body">{{ bare_chart('saved-profit', charts.profit, height=280) }}</div>
+  </section>
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Cash position</h2></header>
+    <div class="card-body">{{ bare_chart('saved-cash', charts.cash, height=280) }}</div>
+  </section>
+</div>
+{% endblock %}

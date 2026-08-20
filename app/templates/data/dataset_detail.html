@@ -1,0 +1,131 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, callout %}
+
+{% block title %}{{ dataset.original_filename }}{% endblock %}
+{% block topbar_title %}Dataset{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('data.index') }}">Data</a>{{ icon('chevron-right', 'icon-sm') }}
+  <a href="{{ url_for('data.import_wizard') }}">Imports</a>{{ icon('chevron-right', 'icon-sm') }}
+  <span>{{ dataset.original_filename }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('file-spreadsheet', 'icon-lg text-brand') }} {{ dataset.original_filename }}</h1>
+    <p class="page-desc">
+      {{ dataset.source|title }} import · {{ dataset.byte_size|file_size }} ·
+      uploaded {{ dataset.created_at|datetime_h }}
+    </p>
+  </div>
+  <div class="page-actions">
+    {{ status_badge(dataset.status) }}
+    <form method="post" action="{{ url_for('data.delete_dataset', dataset_id=dataset.id) }}"
+          data-confirm="Delete this dataset and every record it created?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger btn-sm" type="submit">{{ icon('trash-2', 'icon-sm') }} Delete dataset</button>
+    </form>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Outcome</h2></header>
+    <div class="card-body">
+      <div class="import-summary">
+        <div class="import-stat">
+          <div class="import-stat-value">{{ '{:,}'.format(dataset.row_count) }}</div>
+          <div class="import-stat-label">Rows read</div>
+        </div>
+        <div class="import-stat">
+          <div class="import-stat-value text-success">{{ '{:,}'.format(dataset.accepted_rows) }}</div>
+          <div class="import-stat-label">Accepted</div>
+        </div>
+        <div class="import-stat">
+          <div class="import-stat-value text-danger">{{ dataset.rejected_rows }}</div>
+          <div class="import-stat-label">Rejected</div>
+        </div>
+        <div class="import-stat">
+          <div class="import-stat-value text-warning">{{ dataset.duplicate_rows }}</div>
+          <div class="import-stat-label">Duplicates</div>
+        </div>
+      </div>
+      <dl class="stat-list mt-6">
+        <div class="stat-row"><dt>Quality score</dt><dd>{{ '%.1f'|format(dataset.quality_score) }}%</dd></div>
+        <div class="stat-row"><dt>Period covered</dt>
+          <dd>{% if dataset.period_start %}{{ dataset.period_start|date_h }} – {{ dataset.period_end|date_h }}{% else %}—{% endif %}</dd></div>
+        <div class="stat-row"><dt>Fields derived</dt><dd>{{ dataset.repaired_rows }}</dd></div>
+        <div class="stat-row"><dt>Committed</dt>
+          <dd>{{ dataset.committed_at|datetime_h if dataset.committed_at else 'Not committed' }}</dd></div>
+        <div class="stat-row"><dt>Content hash</dt>
+          <dd class="text-xs">{{ (dataset.content_hash or '—')[:20] }}…</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Profile</h2></header>
+    <div class="card-body">
+      {% if dataset.profile %}
+        <dl class="stat-list">
+          {% for key, value in dataset.profile.items() %}
+            {% if value is mapping %}
+              <div class="stat-row">
+                <dt>{{ key|replace('_',' ')|title }}</dt>
+                <dd class="text-sm">
+                  sum {{ '{:,.0f}'.format(value.sum) }} ·
+                  mean {{ '{:,.0f}'.format(value.mean) }} ·
+                  max {{ '{:,.0f}'.format(value.max) }}
+                </dd>
+              </div>
+            {% else %}
+              <div class="stat-row">
+                <dt>{{ key|replace('_',' ')|title }}</dt><dd>{{ value }}</dd>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </dl>
+      {% else %}
+        <p class="text-md text-subtle">No profile was recorded for this dataset.</p>
+      {% endif %}
+
+      {% if dataset.column_mapping %}
+        <h3 class="card-title mt-6 mb-3">Column mapping</h3>
+        <div class="row gap-2 wrap">
+          {% for key, source in dataset.column_mapping.items() %}
+            <span class="chip">{{ source }} {{ icon('arrow-right', 'icon-sm') }} {{ key }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if dataset.issues %}
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">Validation findings</h2>
+    <span class="text-sm text-subtle">{{ dataset.issues|length }} recorded</span>
+  </header>
+  <div class="table-wrap" style="max-height: 520px; overflow-y: auto;">
+    <table class="table table-compact">
+      <thead><tr><th>Row</th><th>Severity</th><th>Column</th><th>Message</th><th>Raw value</th></tr></thead>
+      <tbody>
+        {% for issue in dataset.issues %}
+          <tr>
+            <td class="num">{{ issue.row_number }}</td>
+            <td>{{ badge(issue.severity|title, 'danger' if issue.severity == 'error' else 'warning') }}</td>
+            <td>{{ issue.column_name or '—' }}</td>
+            <td>{{ issue.message }}</td>
+            <td class="text-xs text-subtle">{{ issue.raw_value or '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+  {{ callout('No validation findings were recorded for this dataset.', 'success', 'Clean import') }}
+{% endif %}
+{% endblock %}

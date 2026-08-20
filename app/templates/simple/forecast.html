@@ -1,0 +1,91 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary, secondary, plot, chart_runtime, working with context %}
+
+{% block title %}What is coming{% endblock %}
+
+{% block content %}
+{{ working(job) }}
+
+{% if outlook.available %}
+  <section class="s-hero" data-tone="steady">
+    <h1 class="s-headline">What to expect</h1>
+    <p class="s-lead">{{ outlook.sentence }}</p>
+    <p class="s-hint">
+      This is our best guess from the way you have been trading. It is a guide,
+      not a promise — that is what "give or take" means.
+    </p>
+  </section>
+
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('line-chart') }} The next {{ outlook.days }} days</h2>
+    {{ plot('s-forecast-chart', chart, 'A line showing the sales expected on each of the next ' ~ outlook.days ~ ' days, with a lighter band around it showing how much it could vary.') }}
+    <p class="s-hint">
+      The line is what we expect each day. The lighter shading around it is how
+      far above or below that the real figure could land.
+    </p>
+  </section>
+
+  {% if seasons %}
+    <section class="s-card">
+      <h2 class="s-card-title">{{ icon('palmtree') }} Things happening soon</h2>
+      <ul class="s-notes">
+        {% for season in seasons %}
+          <li>{{ season.sentence }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if outlook.clamped %}
+    <section class="s-card s-locked">
+      <h2 class="s-card-title">{{ icon('lock') }} Looking further ahead</h2>
+      <p class="s-body">
+        The free plan shows you the next {{ outlook.plan_limit }} days. If you
+        need to plan a season ahead — stock for the rains, or the December
+        trade — the paid plan looks up to a year forward.
+      </p>
+      <a class="s-inline-link" href="{{ upgrade_url }}">
+        See what the paid plan costs {{ icon('arrow-right', 'icon-sm') }}
+      </a>
+    </section>
+  {% endif %}
+
+{% else %}
+  <section class="s-hero" data-tone="steady">
+    <h1 class="s-headline">Not enough sales written down yet</h1>
+    <p class="s-lead">
+      To tell you what is coming we need to see how you normally trade. About
+      three weeks of days is enough. You have written down
+      {{ days_recorded }} {{ simple_language.day_word(days_recorded) }} so far.
+    </p>
+  </section>
+
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('info') }} What happens next</h2>
+    <p class="s-body">
+      Keep adding your sales. As soon as there is enough, {{ APP_NAME }} works
+      out what to expect on its own and this page fills in — you do not have to
+      ask for it.
+    </p>
+  </section>
+{% endif %}
+
+<div class="s-actions">
+  {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+  {% if not job %}
+    <form method="post" action="{{ url_for('analysis.run') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('simple.forecast') }}">
+      <input type="hidden" name="trigger" value="manual">
+      <button class="s-btn s-btn-quiet" type="submit">
+        {{ icon('refresh-cw') }} <span>Work out my numbers again</span>
+      </button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if outlook.available %}{{ chart_runtime() }}{% endif %}
+{% endblock %}

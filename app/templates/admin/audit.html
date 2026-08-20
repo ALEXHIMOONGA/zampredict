@@ -1,0 +1,76 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, pagination, empty_state, callout %}
+
+{% block title %}Audit trail{% endblock %}
+{% block topbar_title %}Audit trail{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('scroll-text','icon-lg text-brand') }} Audit trail</h1>
+    <p class="page-desc">
+      An append-only record of every privileged action. Entries are never edited or deleted.
+    </p>
+  </div>
+</header>
+
+<section class="card">
+  <form method="get" class="table-toolbar">
+    <div class="search-box grow" style="width:auto;max-width:320px;">
+      {{ icon('search','icon-sm') }}
+      <input class="input" type="search" name="q" value="{{ page_request.search or '' }}"
+             placeholder="Search actor, entity or address…" data-search-input aria-label="Search audit">
+    </div>
+    <select class="select" name="action" data-auto-submit style="width:auto;" aria-label="Action">
+      <option value="">All actions</option>
+      {% for action in ['create','update','delete','login','logout','login_failed','export','import',
+                        'train','forecast','score','admin','security'] %}
+        <option value="{{ action }}" {{ 'selected' if request.args.get('action') == action }}>
+          {{ action|replace('_',' ')|title }}
+        </option>
+      {% endfor %}
+    </select>
+    <select class="select" name="outcome" data-auto-submit style="width:auto;" aria-label="Outcome">
+      <option value="">All outcomes</option>
+      <option value="success" {{ 'selected' if request.args.get('outcome') == 'success' }}>Success</option>
+      <option value="failure" {{ 'selected' if request.args.get('outcome') == 'failure' }}>Failure</option>
+    </select>
+    <select class="select" name="days" data-auto-submit style="width:auto;" aria-label="Period">
+      <option value="">All time</option>
+      {% for days in [1, 7, 30, 90] %}
+        <option value="{{ days }}" {{ 'selected' if request.args.get('days') == days|string }}>Last {{ days }} day(s)</option>
+      {% endfor %}
+    </select>
+    {% if request.args %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.audit') }}">Clear</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th>
+            <th>Description</th><th>Address</th><th>Outcome</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in page.items %}
+          <tr>
+            <td class="text-xs tabular">{{ entry.created_at|datetime_h('%d %b %Y %H:%M:%S') }}</td>
+            <td class="text-sm">{{ entry.actor_email or 'system' }}</td>
+            <td>{{ badge(entry.action|replace('_',' ')|title,
+                         'danger' if entry.action in ['delete','login_failed'] else
+                         'warning' if entry.action == 'security' else 'neutral') }}</td>
+            <td class="text-sm">
+              {{ entry.entity_type or '—' }}{% if entry.entity_id %} #{{ entry.entity_id }}{% endif %}
+            </td>
+            <td class="text-sm">{{ entry.description or '—' }}</td>
+            <td class="text-xs text-subtle">{{ entry.ip_address or '—' }}</td>
+            <td>{{ badge(entry.outcome|title, 'success' if entry.outcome == 'success' else 'danger') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">{{ empty_state('No audit entries', 'Nothing matches these filters.', 'scroll-text') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.audit', 'entries') }}
+</section>
+{% endblock %}

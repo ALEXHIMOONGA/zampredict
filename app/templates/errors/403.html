@@ -1,0 +1,5 @@
+{% extends "errors/generic.html" %}
+{% set status_code = 403 %}
+{% set title = 'You do not have access' %}
+{% set message = 'Your account does not carry the permission needed for that page. If you believe this is wrong, ask an administrator to review your role.' %}
+{% block title %}Access denied{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "errors/generic.html" %}
+{% set status_code = 429 %}
+{% set title = 'Too many requests' %}
+{% set message = 'You have made a lot of requests in a short window. Wait a minute and try again.' %}
+{% block title %}Rate limited{% endblock %}

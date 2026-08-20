@@ -1,0 +1,95 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, callout %}
+
+{% block title %}Seasonality{% endblock %}
+{% block topbar_title %}Seasonal calendar{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('calendar-days', 'icon-lg text-brand') }} Seasonal calendar</h1>
+    <p class="page-desc">
+      The localised demand events applied to {{ active_business.display_name }} in
+      {{ active_business.region.name }} Province. These are what separate a ZamPredict forecast
+      from a generic time-series projection.
+    </p>
+  </div>
+</header>
+
+<div class="mb-6">
+  {{ callout('Each factor carries a demand multiplier, a confidence level and a ramp-up and ramp-down
+              profile. The forecasting kernel consumes them as regressors rather than applying a flat
+              adjustment, so an event that lands mid-week is modelled differently from one that lands
+              at month-end. An administrator can tune any of them from the admin console.',
+              'info', 'How these are used') }}
+</div>
+
+{{ chart_card('season-impact', charts.impact, 'Expected demand impact',
+              'Every event that applies to this business over the next year', height=520, size='chart-xl') }}
+
+<div class="grid grid-2 mt-6 mb-6">
+  {{ chart_card('season-heatmap', charts.heatmap, 'Observed seasonality',
+                'Your own average takings by day of week and month', height=340) }}
+  {{ chart_card('season-weekday', charts.weekday, 'Weekly rhythm',
+                'Average takings by day of week', height=340) }}
+</div>
+
+<section class="card mb-6">
+  <header class="card-header">
+    <h2 class="card-title">Upcoming windows</h2>
+    <span class="text-sm text-subtle">{{ windows|length }} occurrence(s) in the next year</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Event</th><th>Type</th><th>Window</th><th>Region</th>
+            <th class="num">Impact</th><th class="num">Confidence</th><th class="num">Ramp</th></tr>
+      </thead>
+      <tbody>
+        {% for window in windows %}
+          <tr>
+            <td class="strong">{{ window.name }}</td>
+            <td>{{ badge(window.factor_type|title, 'neutral') }}</td>
+            <td>{{ window.start|date_h }} – {{ window.end|date_h }}</td>
+            <td>{{ window.region_code|title }}</td>
+            <td class="num {{ 'text-success' if window.uplift > 0 else 'text-danger' }}">
+              {{ '%+.0f'|format(window.uplift * 100) }}%
+            </td>
+            <td class="num">{{ '%.0f'|format(window.confidence * 100) }}%</td>
+            <td class="num text-subtle text-xs">−{{ window.lead_days }}d / +{{ window.lag_days }}d</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">Factors applied to this business</h2>
+    <span class="text-sm text-subtle">{{ factors|length }} active</span>
+  </header>
+  <div class="card-body">
+    <div class="grid grid-2">
+      {% for factor in factors %}
+        <article class="card" style="box-shadow:none; border-color: var(--border-subtle);">
+          <div class="card-body-tight">
+            <div class="row-between mb-2">
+              <span class="text-md font-semibold">{{ factor.name }}</span>
+              <span class="badge {{ 'badge-success' if factor.impact_multiplier > 1 else 'badge-danger' }}">
+                ×{{ '%.2f'|format(factor.impact_multiplier) }}
+              </span>
+            </div>
+            <div class="row gap-2 wrap mb-2">
+              {{ badge(factor.factor_type|title, 'neutral') }}
+              {{ badge(factor.region_code|title, 'primary') }}
+              {% if factor.sector_code %}{{ badge(factor.sector_code|title, 'info') }}{% endif %}
+            </div>
+            <p class="text-sm text-subtle">{{ factor.description }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

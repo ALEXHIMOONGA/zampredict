@@ -1,0 +1,134 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, band_badge %}
+
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block topbar_title %}User{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.users') }}">Users</a>{{ icon('chevron-right','icon-sm') }}
+  <span>{{ user.email }}</span>
+</div>
+
+<header class="page-head">
+  <div class="row gap-4">
+    <span class="avatar avatar-lg" style="background: {{ user.avatar_colour }}">{{ user.initials }}</span>
+    <div>
+      <h1 class="page-title">{{ user.full_name }}</h1>
+      <p class="page-desc">{{ user.email }} · joined {{ user.created_at|date_h }}</p>
+    </div>
+  </div>
+  <div class="page-actions">
+    {% if user.is_locked %}
+      <form method="post" action="{{ url_for('admin.unlock_user', user_id=user.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm" type="submit">{{ icon('key','icon-sm') }} Unlock account</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0,1fr) minmax(0,1.2fr);">
+  <div class="stack gap-5">
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Account</h2></header>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('admin.update_user', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label class="label" for="status">Status</label>
+            <select class="select" id="status" name="status">
+              {% for status in ['active','pending','suspended','locked'] %}
+                <option value="{{ status }}" {{ 'selected' if user.status == status }}>{{ status|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <span class="label">Roles</span>
+            <div class="stack gap-2">
+              {% for role in roles %}
+                <label class="checkbox">
+                  <input type="checkbox" name="roles" value="{{ role.name }}"
+                         {{ 'checked' if role in user.roles }}>
+                  <span>
+                    <span class="text-md" style="display:block;">{{ role.label }}</span>
+                    <span class="text-xs text-subtle">{{ role.description }}</span>
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">{{ icon('save','icon-sm') }} Save changes</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Security</h2></header>
+      <div class="card-body">
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Email verified</dt>
+            <dd>{{ 'Yes' if user.email_verified else 'No' }}</dd></div>
+          <div class="stat-row"><dt>Failed sign-ins</dt><dd>{{ user.failed_login_count }}</dd></div>
+          <div class="stat-row"><dt>Locked until</dt>
+            <dd>{{ user.locked_until|datetime_h if user.locked_until else '—' }}</dd></div>
+          <div class="stat-row"><dt>Last sign-in</dt>
+            <dd>{{ user.last_login_at|datetime_h if user.last_login_at else 'Never' }}</dd></div>
+          <div class="stat-row"><dt>Last address</dt><dd>{{ user.last_login_ip or '—' }}</dd></div>
+          <div class="stat-row"><dt>Password changed</dt>
+            <dd>{{ user.password_changed_at|time_ago if user.password_changed_at else '—' }}</dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack gap-5">
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">Businesses</h2>
+        <span class="text-sm text-subtle">{{ user.businesses|length }}</span>
+      </header>
+      <div class="table-wrap">
+        <table class="table table-compact">
+          <thead><tr><th>Business</th><th>Sector</th><th>Region</th><th class="num">Health</th><th></th></tr></thead>
+          <tbody>
+            {% for business in user.businesses %}
+              <tr>
+                <td class="strong">{{ business.display_name }}</td>
+                <td>{{ business.sector.name }}</td>
+                <td>{{ business.region.name }}</td>
+                <td class="num">
+                  {% if business.cached_score_band %}{{ band_badge(business.cached_score_band) }}
+                  {% else %}—{% endif %}
+                </td>
+                <td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.business_detail', business_id=business.id) }}">Open</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-subtle text-center" style="padding: var(--space-6);">No businesses.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Activity</h2></header>
+      <div class="card-body" style="max-height: 480px; overflow-y:auto;">
+        {% if activity %}
+          <div class="timeline">
+            {% for entry in activity %}
+              <div class="timeline-item">
+                <span class="timeline-dot">{{ icon(entry.icon,'icon-sm') }}</span>
+                <div class="timeline-title">{{ entry.summary }}</div>
+                <div class="timeline-meta">{{ entry.created_at|datetime_h }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-md text-subtle">No recorded activity.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

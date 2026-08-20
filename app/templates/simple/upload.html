@@ -1,0 +1,60 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import field, secondary with context %}
+
+{% block title %}Upload a file{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">Send us a file of your sales</h1>
+  <p class="s-lead">
+    If you already keep your sales on a computer or a phone, you can send the
+    whole lot at once instead of typing it in day by day.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('file-spreadsheet') }} What the file should look like</h2>
+  <p class="s-body">
+    It needs to be a <strong>CSV file</strong>. That is just a table saved in a
+    plain way — every spreadsheet can make one with
+    <em>File &rarr; Save as &rarr; CSV</em>.
+  </p>
+  <p class="s-body">Your table needs these columns, with the names written on the first line:</p>
+  <ul class="s-columns">
+    {% for column in columns %}
+      <li>
+        <span class="s-column-name">{{ column.label }}</span>
+        <span class="s-column-note">
+          {{ 'You must have this one.' if column.required else 'Helpful, but you can leave it out.' }}
+          For example: {{ column.example }}
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="s-hint">
+    Extra columns are fine — we only read the ones above. If your columns are
+    called something slightly different, like <em>Sales</em> instead of
+    <em>Revenue</em>, we will usually work it out.
+  </p>
+  <a class="s-btn s-btn-quiet" href="{{ url_for('simple.example_file') }}">
+    {{ icon('download') }} <span>Download an example file</span>
+  </a>
+</section>
+
+<form class="s-card s-form" method="post" enctype="multipart/form-data" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.file, hint='CSV files' + (' and Excel files' if can_use_excel else '') + '. It can be as big as you like.') }}
+  <button class="s-btn s-btn-primary" type="submit">
+    {{ icon('upload') }} <span>Send my file</span>
+  </button>
+  <p class="s-hint">
+    Nothing is thrown away. If a line in your file does not make sense, we skip
+    that line and tell you about it — the rest still goes in.
+  </p>
+</form>
+
+<div class="s-actions">
+  {{ secondary(url_for('simple.add_sales'), 'I would rather type it in', 'plus') }}
+</div>
+{% endblock %}

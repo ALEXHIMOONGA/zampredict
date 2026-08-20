@@ -1,0 +1,290 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, band_badge, chart_card, bare_chart,
+                                       empty_state, callout, meter %}
+
+{% block title %}Viability{% endblock %}
+{% block topbar_title %}Business viability{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('gauge', 'icon-lg text-brand') }} Business viability</h1>
+    <p class="page-desc">
+      Six weighted dimensions built from documented indicators, blended with a survival classifier
+      trained on rolling windows of real trading outcomes. Every number here traces back to a figure
+      you recognise.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('viability.train_survival') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm" type="submit">{{ icon('cpu', 'icon-sm') }} Train survival model</button>
+    </form>
+    <form method="post" action="{{ url_for('viability.assess') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="window" value="180">
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('refresh-cw', 'icon-sm') }} Run assessment</button>
+    </form>
+  </div>
+</header>
+
+{% if not assessment %}
+  <section class="card">
+    <div class="card-body">
+      {{ empty_state('No assessment yet',
+                     'Run an assessment to score financial stability, growth, operational execution,
+                      market position, management discipline and risk resilience — each with its own
+                      explanation and a ranked list of the actions that move it.',
+                     'gauge') }}
+      <div class="row" style="justify-content:center;">
+        <form method="post" action="{{ url_for('viability.assess') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="window" value="180">
+          <button class="btn btn-primary btn-lg" type="submit">
+            {{ icon('play', 'icon-sm') }} Run the first assessment
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+{% else %}
+
+<!-- Headline -->
+<section class="card mb-6">
+  <div class="card-body">
+    <div class="score-hero">
+      {{ bare_chart('gauge-chart', charts.gauge, height=230) }}
+      <div>
+        <div class="row gap-3 wrap mb-4">
+          {{ band_badge(assessment.band) }}
+          {{ badge('Assessed ' ~ (assessment.assessed_at|time_ago), 'neutral') }}
+          {{ badge('%.0f%% confidence'|format(assessment.confidence * 100), 'info') }}
+          {% if percentile is not none %}
+            {{ badge('%.0fth percentile in sector'|format(percentile), 'primary') }}
+          {% endif %}
+        </div>
+        <p class="text-md text-muted mb-5" style="line-height: var(--leading-relaxed);">
+          {{ assessment.summary }}
+        </p>
+        <div class="grid grid-4" style="gap: var(--space-4);">
+          <div class="outcome">
+            <div class="outcome-label">Health</div>
+            <div class="outcome-value">{{ '%.0f'|format(assessment.health_score) }}</div>
+          </div>
+          <div class="outcome">
+            <div class="outcome-label">Viability</div>
+            <div class="outcome-value">{{ '%.0f'|format(assessment.viability_score) }}</div>
+          </div>
+          <div class="outcome">
+            <div class="outcome-label">Risk exposure</div>
+            <div class="outcome-value">{{ '%.0f'|format(assessment.risk_score) }}</div>
+          </div>
+          <div class="outcome">
+            <div class="outcome-label">90-day survival</div>
+            <div class="outcome-value">
+              {% if assessment.survival_probability_12m %}
+                {{ '%.0f'|format(assessment.survival_probability_12m * 100) }}%
+              {% else %}—{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Dimensions -->
+<div class="grid grid-3 mb-6">
+  {% for key, (label, indicators, weight) in dimensions.items() %}
+    {% set score = {
+        'financial_stability': assessment.financial_stability_score,
+        'growth': assessment.growth_score,
+        'operational': assessment.operational_score,
+        'market': assessment.market_score,
+        'management': assessment.management_score,
+        'risk': 100 - assessment.risk_score
+      }[key] %}
+    {% set tone = 'danger' if score < 40 else 'warning' if score < 60 else 'success' if score < 84 else 'success' %}
+    <section class="card dimension-card">
+      <div class="dimension-head">
+        <div>
+          <div class="text-md font-semibold">{{ label }}</div>
+          <div class="text-xs text-subtle">{{ '%.0f'|format(weight * 100) }}% of composite</div>
+        </div>
+        <div class="dimension-score {{ 'text-danger' if score < 40 else 'text-warning' if score < 60 else 'text-success' }}">
+          {{ '%.0f'|format(score) }}
+        </div>
+      </div>
+      {{ meter(score, tone) }}
+      <div class="text-xs text-subtle">
+        {{ (grouped.get(key) or [])|length }} scored indicator(s)
+      </div>
+    </section>
+  {% endfor %}
+</div>
+
+<!-- Charts -->
+<div class="grid grid-2 mb-6">
+  {{ chart_card('radar-chart', charts.radar, 'Dimension profile',
+                'Your scores against the sector average where a peer cohort exists', height=380) }}
+  {{ chart_card('trend-chart', charts.trend, 'Score history',
+                'How health, viability and risk have moved across assessments', height=380) }}
+</div>
+
+{% if charts.components %}
+  <div class="mb-6">
+    {{ chart_card('component-chart', charts.components, 'Every scored indicator',
+                  'Ordered from weakest to strongest — the top of this list is where to start',
+                  height=520, size='chart-xl') }}
+  </div>
+{% endif %}
+
+<!-- Recommendations -->
+<section class="card mb-6">
+  <header class="card-header">
+    <div>
+      <h2 class="card-title">{{ icon('target', 'icon-sm text-brand') }} Prioritised recommendations</h2>
+      <p class="card-subtitle">Ranked by score impact against effort required</p>
+    </div>
+  </header>
+  <div class="card-body stack gap-4">
+    {% for item in assessment.recommendations or [] %}
+      <article class="recommendation">
+        <span class="recommendation-rank">{{ item.priority }}</span>
+        <div class="grow">
+          <div class="row-between gap-3 mb-2 wrap">
+            <h3 class="text-base font-semibold">{{ item.action }}</h3>
+            <div class="row gap-2">
+              {{ badge('Impact: ' ~ item.impact|title,
+                       'danger' if item.impact == 'critical' else 'success' if item.impact == 'high' else 'neutral') }}
+              {{ badge('Effort: ' ~ item.effort|title, 'neutral') }}
+            </div>
+          </div>
+          <p class="text-md text-muted mb-2">{{ item.detail }}</p>
+          <p class="text-sm text-subtle">
+            {{ icon('info', 'icon-sm') }}
+            {{ item.indicator }} scores {{ '%.0f'|format(item.current_score) }}/100 — {{ item.evidence }}
+          </p>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Indicator detail -->
+<section class="card mb-6">
+  <header class="card-header">
+    <h2 class="card-title">{{ icon('layers', 'icon-sm text-brand') }} Indicator detail</h2>
+    <p class="card-subtitle">Every input to the composite, with the reasoning written out</p>
+  </header>
+  <div class="card-body">
+    {% for key, (label, indicators, weight) in dimensions.items() %}
+      {% if grouped.get(key) %}
+        <h3 class="card-title mb-3 mt-6" style="font-size: var(--text-md);">{{ label }}</h3>
+        {% for component in grouped[key] %}
+          <div class="indicator-row">
+            <div>
+              <div class="indicator-name">{{ component.label }}</div>
+              <div class="indicator-explain">{{ component.explanation }}</div>
+            </div>
+            <div>
+              <div class="row gap-2">
+                <span class="text-md font-semibold tabular">{{ '%.0f'|format(component.score) }}</span>
+                <span class="text-xs text-subtle">/100</span>
+              </div>
+              <div class="text-xs text-subtle">weight {{ '%.0f'|format(component.weight * 100) }}%</div>
+            </div>
+            <div>
+              {{ meter(component.score,
+                       'danger' if component.score < 40 else 'warning' if component.score < 60 else 'success') }}
+              <div class="text-xs text-subtle mt-1">
+                {% if component.benchmark is not none %}
+                  Benchmark {{ '%.1f'|format(component.benchmark) }}{{ component.unit if component.unit == '%' }}
+                {% else %}—{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Model & history -->
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-header">
+      <h3 class="card-title">{{ icon('cpu', 'icon-sm text-brand') }} Survival classifier</h3>
+    </header>
+    <div class="card-body">
+      {% if survival_run %}
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Version</dt><dd>v{{ survival_run.version }}</dd></div>
+          <div class="stat-row"><dt>Training windows</dt><dd>{{ '{:,}'.format(survival_run.training_rows) }}</dd></div>
+          {% for key in ['accuracy', 'precision', 'recall', 'f1', 'roc_auc', 'brier'] %}
+            {% if (survival_run.metrics or {}).get(key) is not none %}
+              <div class="stat-row">
+                <dt>{{ key|upper if key in ['f1','roc_auc'] else key|title }}</dt>
+                <dd>{{ '%.3f'|format(survival_run.metrics[key]) }}</dd>
+              </div>
+            {% endif %}
+          {% endfor %}
+          <div class="stat-row"><dt>Trained</dt><dd>{{ survival_run.finished_at|time_ago }}</dd></div>
+        </dl>
+        {% if survival_run.feature_importance %}
+          <h4 class="text-sm font-semibold mt-5 mb-3">Most influential signals</h4>
+          <div class="stack gap-2">
+            {% for item in survival_run.feature_importance[:6] %}
+              <div>
+                <div class="row-between text-sm mb-1">
+                  <span>{{ item.feature|replace('_',' ')|title }}</span>
+                  <span class="tabular text-subtle">{{ '%.1f'|format(item.importance * 100) }}%</span>
+                </div>
+                {{ meter(item.importance * 100 * 4) }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if survival_run.kernel_note %}
+          <p class="text-xs text-subtle mt-4">{{ survival_run.kernel_note }}</p>
+        {% endif %}
+      {% else %}
+        <p class="text-md text-muted mb-4">
+          The classifier learns from rolling 180-day windows of your history labelled by what actually
+          happened in the following 90 days. It needs at least 24 labelled windows containing both
+          viable and non-viable outcomes.
+        </p>
+        <form method="post" action="{{ url_for('viability.train_survival') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary btn-block" type="submit">{{ icon('cpu', 'icon-sm') }} Train it now</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h3 class="card-title">{{ icon('clock', 'icon-sm text-brand') }} Assessment history</h3>
+    </header>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Date</th><th class="num">Health</th><th class="num">Viability</th>
+                   <th class="num">Risk</th><th>Band</th><th></th></tr></thead>
+        <tbody>
+          {% for item in history|reverse %}
+            <tr>
+              <td class="strong">{{ item.assessed_at|date_h }}</td>
+              <td class="num">{{ '%.0f'|format(item.health_score) }}</td>
+              <td class="num">{{ '%.0f'|format(item.viability_score) }}</td>
+              <td class="num">{{ '%.0f'|format(item.risk_score) }}</td>
+              <td>{{ band_badge(item.band) }}</td>
+              <td><a class="btn btn-ghost btn-sm" href="{{ url_for('viability.detail', assessment_id=item.id) }}">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

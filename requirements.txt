@@ -1,0 +1,61 @@
+# ---------------------------------------------------------------------------
+# ZamPredict - Predictive Analytics Platform for Zambian SMEs
+# Python 3.11+
+# ---------------------------------------------------------------------------
+
+# --- Web framework -------------------------------------------------------
+Flask==3.0.3
+Werkzeug==3.0.4
+Jinja2==3.1.4
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+WTForms==3.1.2
+Flask-Limiter==3.8.0
+Flask-Caching==2.3.0
+Flask-Mail==0.10.0
+email-validator==2.2.0
+
+# --- Persistence ---------------------------------------------------------
+SQLAlchemy==2.0.35
+alembic==1.13.3
+psycopg2-binary==2.9.9
+
+# --- Data engineering ----------------------------------------------------
+pandas==2.2.3
+numpy==1.26.4
+scipy==1.13.1
+openpyxl==3.1.5
+XlsxWriter==3.2.0
+python-dateutil==2.9.0.post0
+
+# --- Machine learning ----------------------------------------------------
+scikit-learn==1.5.2
+statsmodels==0.14.4
+joblib==1.4.2
+# Prophet is the preferred forecasting kernel. If it cannot be installed or
+# initialised on the target platform, ForecastEngine transparently falls back to
+# the statsmodels kernel (STL + Holt-Winters + ridge regressors) — no code or
+# configuration change is required.
+prophet==1.1.6
+# Pinned deliberately: cmdstanpy 1.2.5+ rejects the trimmed CmdStan tree that
+# the prophet 1.1.6 wheel ships, which silently forces the fallback kernel.
+cmdstanpy==1.2.4
+
+# --- Visualisation & reporting -------------------------------------------
+plotly==5.24.1
+kaleido==0.2.1
+reportlab==4.2.5
+
+# --- Payments ------------------------------------------------------------
+# PawaPay mobile money (MTN, Airtel, Zamtel) over HTTPS.
+requests==2.34.2
+
+# --- Runtime -------------------------------------------------------------
+python-dotenv==1.0.1
+gunicorn==23.0.0
+
+# --- Quality -------------------------------------------------------------
+pytest==8.3.3
+pytest-cov==5.0.0

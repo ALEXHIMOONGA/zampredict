@@ -1,0 +1,243 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, bare_chart, callout, empty_state %}
+
+{% block title %}Simulator{% endblock %}
+{% block topbar_title %}What-if simulator{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('sliders-horizontal', 'icon-lg text-brand') }} What-if simulator</h1>
+    <p class="page-desc">
+      Move a lever and the projection recalculates through the same metric pipeline that produces
+      your live figures — pricing feeds elasticity, headcount adds wage cost, kwacha depreciation
+      raises imported cost of goods.
+    </p>
+  </div>
+  <div class="page-actions">
+    <span class="text-sm text-subtle" data-sim-status>Ready</span>
+    <button class="btn btn-sm" type="button" data-sim-reset>{{ icon('refresh-cw','icon-sm') }} Reset</button>
+  </div>
+</header>
+
+{% if error %}
+  <div class="mb-6">{{ callout(error, 'warning', 'Cannot simulate yet') }}</div>
+{% endif %}
+
+<div class="sim-layout" data-simulator="{{ url_for('scenarios.simulate') }}">
+  <!-- Levers -->
+  <aside class="stack gap-4">
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('sliders-horizontal','icon-sm text-brand') }} Assumptions</h2>
+      </header>
+      <div class="card-body">
+        <form id="simulator-form" method="post" action="{{ url_for('scenarios.save') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="field">
+            <label class="label" for="horizon">Projection horizon</label>
+            <select class="select" id="horizon" name="horizon">
+              {% for choice in [30, 60, 90, 120, 180, 365] %}
+                <option value="{{ choice }}" {{ 'selected' if choice == horizon }}>{{ choice }} days</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row gap-2 wrap mb-4">
+            <button class="btn btn-sm chip" type="button" data-sim-preset='{"revenue_change_pct":15,"expense_change_pct":5,"marketing_budget_change":8000}'>
+              Growth push
+            </button>
+            <button class="btn btn-sm chip" type="button" data-sim-preset='{"expense_change_pct":-18,"marketing_budget_change":-4000,"employee_change":-1}'>
+              Cost discipline
+            </button>
+            <button class="btn btn-sm chip" type="button" data-sim-preset='{"cost_inflation_pct":22,"exchange_rate_change_pct":18,"revenue_change_pct":-8}'>
+              Inflation shock
+            </button>
+            <button class="btn btn-sm chip" type="button" data-sim-preset='{"price_change_pct":10,"price_elasticity":-0.9}'>
+              Price rise
+            </button>
+          </div>
+
+          {% for key, spec in levers.items() %}
+            <div class="lever">
+              <div class="lever-head">
+                <span class="lever-label">
+                  {{ icon(spec.icon, 'icon-sm text-subtle') }}
+                  {{ spec.label }}
+                </span>
+                <span class="lever-value" data-lever-value="{{ key }}">0</span>
+              </div>
+              <input class="range" type="range" name="{{ key }}"
+                     min="{{ spec.min }}" max="{{ spec.max }}"
+                     step="{{ 0.05 if key in ['price_elasticity','marketing_response'] else (100 if spec.unit == 'K' and spec.max > 1000 else 1) }}"
+                     value="{{ assumptions[key] }}"
+                     data-default="{{ spec.default }}"
+                     data-unit="{{ spec.unit }}"
+                     aria-label="{{ spec.label }}">
+              <div class="lever-scale">
+                <span>{{ spec.min }}{{ spec.unit }}</span>
+                <span>{{ spec.max }}{{ spec.unit }}</span>
+              </div>
+              <p class="lever-hint">{{ spec.help }}</p>
+            </div>
+          {% endfor %}
+
+          <div class="field mt-5">
+            <label class="label" for="scenario-name">Save this scenario as</label>
+            <input class="input" id="scenario-name" name="name" placeholder="e.g. Festive stock-up 2026">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">
+            {{ icon('save', 'icon-sm') }} Save scenario
+          </button>
+        </form>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Results -->
+  <div class="stack gap-5">
+    {% if result %}
+      <section class="card">
+        <header class="card-header">
+          <div>
+            <h2 class="card-title">{{ icon('target','icon-sm text-brand') }} Projected outcome</h2>
+            <p class="card-subtitle">Over the next {{ horizon }} days, against the unchanged baseline</p>
+          </div>
+        </header>
+        <div class="card-body">
+          <p class="text-md text-muted mb-5" data-sim-narrative>{{ result.narrative }}</p>
+
+          <div class="outcome-grid mb-5">
+            <div class="outcome">
+              <div class="outcome-label">Revenue</div>
+              <div class="outcome-value" data-outcome="revenue">{{ result.projection.revenue|compact_money }}</div>
+              <div class="outcome-delta"><span class="delta" data-delta="revenue" data-direction="flat">—</span></div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Gross profit</div>
+              <div class="outcome-value" data-outcome="gross_profit">{{ result.projection.gross_profit|compact_money }}</div>
+              <div class="outcome-delta text-subtle">
+                {{ '%.1f'|format(result.projection.gross_margin_pct) }}% margin
+              </div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Net profit</div>
+              <div class="outcome-value" data-outcome="net_profit">{{ result.projection.net_profit|compact_money }}</div>
+              <div class="outcome-delta"><span class="delta" data-delta="net_profit" data-direction="flat">—</span></div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Net margin</div>
+              <div class="outcome-value" data-outcome="net_margin_pct">{{ '%.1f'|format(result.projection.net_margin_pct) }}%</div>
+              <div class="outcome-delta"><span class="delta" data-delta="net_margin_pct" data-direction="flat">—</span></div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Closing cash</div>
+              <div class="outcome-value" data-outcome="closing_cash">{{ result.projection.closing_cash|compact_money }}</div>
+              <div class="outcome-delta"><span class="delta" data-delta="closing_cash" data-direction="flat">—</span></div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Lowest cash point</div>
+              <div class="outcome-value" data-outcome="minimum_cash">{{ result.projection.minimum_cash|compact_money }}</div>
+              <div class="outcome-delta text-subtle">Across the horizon</div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Breakeven</div>
+              <div class="outcome-value" data-outcome="breakeven_day">
+                {% if result.projection.breakeven_day %}Day {{ result.projection.breakeven_day }}{% else %}—{% endif %}
+              </div>
+              <div class="outcome-delta text-subtle">Cumulative profit turns positive</div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Headcount</div>
+              <div class="outcome-value" data-outcome="headcount">{{ result.projection.headcount }}</div>
+              <div class="outcome-delta text-subtle">
+                {{ result.projection.revenue_per_employee|compact_money }} per person
+              </div>
+            </div>
+          </div>
+
+          <div data-sim-warnings class="{{ '' if result.warnings else 'hidden' }}">
+            {% for warning in result.warnings %}
+              <div class="callout callout-warning mb-2">
+                {{ icon('alert-triangle', 'callout-icon') }}
+                <div class="callout-body">{{ warning }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-header">
+          <h2 class="card-title">Revenue path</h2>
+          <p class="card-subtitle">Scenario against baseline</p>
+        </header>
+        <div class="card-body">{{ bare_chart('sim-chart-revenue', charts.revenue, height=300) }}</div>
+      </section>
+
+      <div class="grid grid-2">
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Daily net profit</h2></header>
+          <div class="card-body">{{ bare_chart('sim-chart-profit', charts.profit, height=280) }}</div>
+        </section>
+        <section class="card">
+          <header class="card-header"><h2 class="card-title">Cash position</h2></header>
+          <div class="card-body">{{ bare_chart('sim-chart-cash', charts.cash, height=280) }}</div>
+        </section>
+      </div>
+    {% else %}
+      <section class="card">
+        <div class="card-body">
+          {{ empty_state('Not enough data to simulate',
+                         'The simulator projects forward from your actual trading history. Import
+                          some sales records and it will become available.',
+                         'sliders-horizontal', url_for('data.import_wizard'), 'Import data') }}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if saved %}
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('layers','icon-sm text-brand') }} Saved scenarios</h2>
+        <span class="text-sm text-subtle">{{ saved|length }}</span>
+      </header>
+      <div class="table-wrap">
+        <table class="table table-compact">
+          <thead><tr><th>Name</th><th class="num">Revenue</th><th class="num">Net profit</th>
+                     <th class="num">Δ revenue</th><th>Created</th><th></th></tr></thead>
+          <tbody>
+            {% for scenario in saved %}
+              <tr>
+                <td class="strong">
+                  {% if scenario.is_pinned %}{{ icon('star', 'icon-sm text-warning') }}{% endif %}
+                  <a href="{{ url_for('scenarios.detail', scenario_id=scenario.id) }}">{{ scenario.name }}</a>
+                </td>
+                <td class="num">{{ (scenario.projection or {}).get('revenue', 0)|money(0) }}</td>
+                <td class="num">{{ (scenario.projection or {}).get('net_profit', 0)|money(0) }}</td>
+                <td class="num">{{ '%+.1f'|format((scenario.delta or {}).get('revenue_pct', 0)) }}%</td>
+                <td>{{ scenario.created_at|time_ago }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('scenarios.delete', scenario_id=scenario.id) }}"
+                        data-confirm="Delete this scenario?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete">
+                      {{ icon('trash-2','icon-sm') }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/pages/simulator.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

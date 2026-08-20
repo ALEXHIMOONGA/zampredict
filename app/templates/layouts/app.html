@@ -1,0 +1,193 @@
+{% extends "layouts/base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block layout %}
+<div class="app">
+  <div class="sidebar-scrim" aria-hidden="true"></div>
+
+  <aside class="app-sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand">
+      <a class="row gap-3" href="{{ url_for('dashboard.overview') }}" aria-label="{{ APP_NAME }} home">
+        <span class="brand-mark">{{ icon('trending-up') }}</span>
+        <span class="stack">
+          <span class="brand-name">{{ APP_NAME }}</span>
+          <span class="brand-sub">Predictive analytics</span>
+        </span>
+      </a>
+    </div>
+
+    {% if user_businesses %}
+    <div class="workspace-switcher dropdown">
+      <button class="workspace-trigger" type="button" data-dropdown="workspace-menu"
+              aria-haspopup="true" aria-expanded="false">
+        <span class="avatar avatar-square" style="background: {{ current_user.avatar_colour }}">
+          {{ (active_business.display_name if active_business else '—')[:2]|upper }}
+        </span>
+        <span class="grow">
+          <span class="workspace-name truncate">{{ active_business.display_name if active_business else 'No business' }}</span>
+          <span class="workspace-meta">
+            {{ active_business.sector.name if active_business else 'Set one up' }}
+          </span>
+        </span>
+        {{ icon('chevrons-up-down', 'icon-sm text-subtle') }}
+      </button>
+      <div class="dropdown-menu dropdown-menu-left" id="workspace-menu" style="width: calc(var(--sidebar-width) - 2rem);">
+        <div class="dropdown-header">Your businesses</div>
+        {% for business in user_businesses %}
+          <a class="dropdown-item {{ 'is-active' if active_business and business.id == active_business.id }}"
+             href="{{ url_for('dashboard.switch_business', business_id=business.id) }}">
+            <span class="avatar avatar-sm avatar-square">{{ business.display_name[:2]|upper }}</span>
+            <span class="grow truncate">{{ business.display_name }}</span>
+            {% if active_business and business.id == active_business.id %}{{ icon('check', 'icon-sm') }}{% endif %}
+          </a>
+        {% endfor %}
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" href="{{ url_for('settings.new_business') }}">
+          {{ icon('plus', 'icon-sm') }} Add a business
+        </a>
+        <a class="dropdown-item" href="{{ url_for('settings.businesses') }}">
+          {{ icon('settings', 'icon-sm') }} Manage businesses
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="sidebar-nav">
+      {% for group in navigation %}
+        <div class="nav-group">
+          <div class="nav-group-title">{{ group.title }}</div>
+          {% for item in group.items %}
+            <a class="nav-item {{ 'is-active' if item.is_active }}" href="{{ item.url }}"
+               {{ 'aria-current=page' if item.is_active }}>
+              {{ icon(item.icon) }}
+              <span class="grow">{{ item.label }}</span>
+              {% if item.badge_key == 'open_alerts' and open_alert_count %}
+                <span class="nav-badge">{{ open_alert_count }}</span>
+              {% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="dropdown">
+        <button class="workspace-trigger" type="button" data-dropdown="account-menu"
+                aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" style="background: {{ current_user.avatar_colour }}">{{ current_user.initials }}</span>
+          <span class="grow">
+            <span class="workspace-name truncate">{{ current_user.full_name }}</span>
+            <span class="workspace-meta truncate">{{ current_user.email }}</span>
+          </span>
+          {{ icon('chevrons-up-down', 'icon-sm text-subtle') }}
+        </button>
+        <div class="dropdown-menu dropdown-menu-left" id="account-menu"
+             style="width: calc(var(--sidebar-width) - 2rem); bottom: calc(100% + 6px); top: auto;">
+          <a class="dropdown-item" href="{{ url_for('settings.profile') }}">
+            {{ icon('user', 'icon-sm') }} Profile &amp; security
+          </a>
+          <a class="dropdown-item" href="{{ url_for('settings.businesses') }}">
+            {{ icon('building-2', 'icon-sm') }} Businesses
+          </a>
+          <a class="dropdown-item" href="{{ url_for('billing.pricing') }}">
+            {{ icon('sparkles', 'icon-sm') }}
+            <span class="grow">Your plan</span>
+            <span class="badge badge-{{ 'primary' if entitlements.is_pro else 'neutral' }}">
+              {{ entitlements.badge }}
+            </span>
+          </a>
+          <div class="dropdown-divider"></div>
+          {# The simplified interface. Offered to everyone, not buried, because
+             the people who most need it are the least likely to go looking. #}
+          <a class="dropdown-item" href="{{ url_for('simple.home') }}">
+            {{ icon('smartphone', 'icon-sm') }} Switch to the simple version
+          </a>
+          <button class="dropdown-item" type="button" data-theme-toggle>
+            {{ icon('moon', 'icon-sm') }} Toggle theme
+          </button>
+          {% if current_user.is_admin %}
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="{{ url_for('admin.overview') }}">
+              {{ icon('shield-check', 'icon-sm') }} Admin console
+            </a>
+          {% endif %}
+          <div class="dropdown-divider"></div>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="dropdown-item is-danger" type="submit">
+              {{ icon('log-out', 'icon-sm') }} Sign out
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="btn btn-ghost btn-icon sidebar-toggle" type="button" data-sidebar-toggle
+              aria-label="Toggle navigation" aria-expanded="false">
+        {{ icon('menu') }}
+      </button>
+      <div class="stack">
+        <span class="topbar-title">{% block topbar_title %}{{ self.title() }}{% endblock %}</span>
+        <span class="topbar-sub">{% block topbar_sub %}{{ active_business.display_name if active_business }}{% endblock %}</span>
+      </div>
+      <div class="topbar-actions">
+        {% block topbar_actions %}{% endblock %}
+        <button class="btn btn-ghost btn-icon tip" type="button" data-theme-toggle
+                data-tip="Switch light / dark" aria-label="Switch theme">
+          {{ icon('sun') }}
+        </button>
+        <a class="btn btn-ghost btn-icon tip" href="{{ url_for('alerts.index') }}"
+           data-tip="Alert centre" aria-label="Alert centre">
+          {{ icon('bell-ring') }}
+        </a>
+      </div>
+    </header>
+
+    <main class="app-content" id="main">
+      {#- Plan state. Shown only when it is actually actionable: the last few
+          days of a trial, or after it has lapsed. A permanent upgrade banner
+          is noise, and noise is what people learn to ignore. -#}
+      {% if entitlements.trial_ending_soon %}
+        <div class="plan-banner" role="status">
+          {{ icon('clock', 'icon-sm') }}
+          <span class="grow">
+            <strong>{{ entitlements.trial_days_left }}
+              day{{ 's' if entitlements.trial_days_left != 1 }} left of your free trial.</strong>
+            After that you keep your data and the free plan — forecasting,
+            scoring, reports and the simulator switch off.
+          </span>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('billing.pricing') }}">
+            See the plans
+          </a>
+        </div>
+      {% elif entitlements.is_free and request.endpoint == 'dashboard.overview' %}
+        <div class="plan-banner is-lapsed" role="status">
+          {{ icon('info', 'icon-sm') }}
+          <span class="grow">
+            <strong>You are on the free plan.</strong>
+            Your records are all still here. Upgrade for
+            K{{ '%0.0f'|format(PRO_PLAN.monthly_price) }} a month to turn the
+            forecasting and scoring back on.
+          </span>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('billing.pricing') }}">
+            Upgrade
+          </a>
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>{{ APP_NAME }} v{{ APP_VERSION }} · Predictive analytics for Zambian SMEs</span>
+      <span class="row gap-4">
+        <a href="{{ url_for('public.healthz') }}">System status</a>
+        <span>&copy; {{ current_year }} {{ APP_NAME }}</span>
+      </span>
+    </footer>
+  </div>
+</div>
+{% endblock %}

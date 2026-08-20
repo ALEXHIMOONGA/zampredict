@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------------------
+# ZamPredict local stack: PostgreSQL + the application.
+#   docker compose up --build
+#   docker compose exec web flask bootstrap
+# ---------------------------------------------------------------------------
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: zampredict-db
+    environment:
+      POSTGRES_USER: zampredict
+      POSTGRES_PASSWORD: zampredict
+      POSTGRES_DB: zampredict
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zampredict -d zampredict"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build: .
+    container_name: zampredict-web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      SECRET_KEY: change-me-in-production
+      DATABASE_URL: postgresql+psycopg2://zampredict:zampredict@db:5432/zampredict
+      HOST: 0.0.0.0
+      PORT: "5000"
+      # Container mail goes to the log, not the network. Set this to "false"
+      # and add MAIL_USERNAME/MAIL_PASSWORD here to send for real.
+      MAIL_SUPPRESS_SEND: "true"
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - modelstore:/app/var/models
+    command: python run.py
+
+volumes:
+  pgdata:
+  modelstore:

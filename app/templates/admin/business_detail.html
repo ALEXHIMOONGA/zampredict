@@ -1,0 +1,125 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, band_badge, status_badge, severity_badge %}
+
+{% block title %}{{ business.display_name }}{% endblock %}
+{% block topbar_title %}Business{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.businesses') }}">Businesses</a>{{ icon('chevron-right','icon-sm') }}
+  <span>{{ business.display_name }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('building-2','icon-lg text-brand') }} {{ business.display_name }}</h1>
+    <p class="page-desc">
+      {{ business.sector.name }} · {{ business.region.name }} Province ·
+      owner {{ business.owner.email if business.owner else '—' }}
+    </p>
+  </div>
+  <div class="page-actions">
+    {% if business.cached_score_band %}{{ band_badge(business.cached_score_band) }}{% endif %}
+    {{ badge('Active' if business.is_active else 'Inactive', 'success' if business.is_active else 'neutral') }}
+  </div>
+</header>
+
+<div class="grid grid-2 mb-6">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Profile</h2></header>
+    <div class="card-body">
+      <dl class="stat-list">
+        <div class="stat-row"><dt>Registered name</dt><dd>{{ business.name }}</dd></div>
+        <div class="stat-row"><dt>Trading name</dt><dd>{{ business.trading_name or '—' }}</dd></div>
+        <div class="stat-row"><dt>Registration</dt><dd>{{ business.registration_number or '—' }}</dd></div>
+        <div class="stat-row"><dt>Employees</dt><dd>{{ business.employee_count }}</dd></div>
+        <div class="stat-row"><dt>Monthly operating cost</dt><dd>{{ business.monthly_operating_cost|money(0) }}</dd></div>
+        <div class="stat-row"><dt>Opening cash</dt><dd>{{ business.opening_cash_balance|money(0) }}</dd></div>
+        <div class="stat-row"><dt>Founded</dt><dd>{{ business.founded_on|date_h if business.founded_on else '—' }}</dd></div>
+        <div class="stat-row"><dt>Created</dt><dd>{{ business.created_at|datetime_h }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Latest assessment</h2></header>
+    <div class="card-body">
+      {% if assessment %}
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Health</dt><dd>{{ '%.1f'|format(assessment.health_score) }}</dd></div>
+          <div class="stat-row"><dt>Viability</dt><dd>{{ '%.1f'|format(assessment.viability_score) }}</dd></div>
+          <div class="stat-row"><dt>Risk</dt><dd>{{ '%.1f'|format(assessment.risk_score) }}</dd></div>
+          <div class="stat-row"><dt>Confidence</dt><dd>{{ '%.0f'|format(assessment.confidence * 100) }}%</dd></div>
+          <div class="stat-row"><dt>Assessed</dt><dd>{{ assessment.assessed_at|datetime_h }}</dd></div>
+        </dl>
+        <p class="text-sm text-subtle mt-4 clamp-3">{{ assessment.summary }}</p>
+      {% else %}
+        <p class="text-md text-subtle">No assessment has been produced for this business.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-2 mb-6">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Recent datasets</h2></header>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>File</th><th class="num">Rows</th><th>Status</th><th>Imported</th></tr></thead>
+        <tbody>
+          {% for dataset in datasets %}
+            <tr>
+              <td class="strong truncate">{{ dataset.original_filename }}</td>
+              <td class="num">{{ '{:,}'.format(dataset.accepted_rows) }}</td>
+              <td>{{ status_badge(dataset.status) }}</td>
+              <td>{{ dataset.created_at|time_ago }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-subtle text-center" style="padding: var(--space-6);">None.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Recent model runs</h2></header>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Purpose</th><th>Algorithm</th><th class="num">v</th><th>Status</th><th>Finished</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+            <tr>
+              <td class="strong">{{ run.purpose|replace('_',' ')|title }}</td>
+              <td>{{ run.algorithm|replace('_',' ')|title }}</td>
+              <td class="num">{{ run.version }}</td>
+              <td>{{ status_badge(run.status) }}</td>
+              <td>{{ run.finished_at|time_ago if run.finished_at else '—' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-subtle text-center" style="padding: var(--space-6);">None.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <header class="card-header"><h2 class="card-title">Open alerts</h2></header>
+  <div class="card-body stack gap-3">
+    {% for alert in alerts %}
+      <div class="insight-row" data-severity="{{ alert.severity }}">
+        <span class="insight-mark">{{ icon('alert-circle','icon-sm') }}</span>
+        <div class="grow">
+          <div class="insight-title">{{ alert.title }}</div>
+          <div class="insight-body clamp-2">{{ alert.message }}</div>
+        </div>
+        {{ severity_badge(alert.severity) }}
+      </div>
+    {% else %}
+      <p class="text-md text-subtle">No open alerts.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,144 @@
+{# ---------------------------------------------------------------------------
+   Building blocks for the simple interface.
+
+   Every one of these is bigger, plainer and more talkative than its
+   equivalent in partials/macros.html. Nothing here renders a bare number, an
+   icon without a word, or a control smaller than a thumb.
+   --------------------------------------------------------------------------- #}
+{% from "partials/macros.html" import icon %}
+
+
+{# The one obvious thing to do next. Never more than one per screen. #}
+{% macro primary(url, label, icon_name='arrow-right') -%}
+<a class="s-btn s-btn-primary" href="{{ url }}">
+  {{ icon(icon_name) }} <span>{{ label }}</span>
+</a>
+{%- endmacro %}
+
+
+{% macro secondary(url, label, icon_name=None) -%}
+<a class="s-btn s-btn-quiet" href="{{ url }}">
+  {% if icon_name %}{{ icon(icon_name) }}{% endif %} <span>{{ label }}</span>
+</a>
+{%- endmacro %}
+
+
+{# A plain card. `tone` colours the left edge only — the words still have to
+   carry the meaning for anyone who cannot see the colour. #}
+{% macro card(title=None, tone=None, icon_name=None) -%}
+<section class="s-card"{% if tone %} data-tone="{{ tone }}"{% endif %}>
+  {% if title %}
+    <h2 class="s-card-title">
+      {% if icon_name %}{{ icon(icon_name) }}{% endif %} {{ title }}
+    </h2>
+  {% endif %}
+  {{ caller() }}
+</section>
+{%- endmacro %}
+
+
+{# A form field, sized for a thumb and labelled with a question. #}
+{% macro field(form_field, hint=None, mode=None) -%}
+<div class="s-field">
+  {{ form_field.label(class="s-label") }}
+  {% if form_field.type == 'SelectField' %}
+    {{ form_field(class="s-input s-select" + (" is-wrong" if form_field.errors else "")) }}
+  {% elif mode == 'money' %}
+    <div class="s-money">
+      <span class="s-money-mark" aria-hidden="true">K</span>
+      {{ form_field(class="s-input s-input-money" + (" is-wrong" if form_field.errors else ""),
+                    inputmode="decimal", autocomplete="off", placeholder="0") }}
+    </div>
+  {% else %}
+    {{ form_field(class="s-input" + (" is-wrong" if form_field.errors else ""),
+                  autocomplete="off") }}
+  {% endif %}
+  {% if hint or form_field.description %}
+    <p class="s-hint">{{ hint or form_field.description }}</p>
+  {% endif %}
+  {% for error in form_field.errors %}
+    <p class="s-wrong">{{ icon('alert-triangle', 'icon-sm') }} {{ error }}</p>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+
+{# A chart. The label is the accessible description, because a picture of a
+   trend is worth nothing to a screen reader. #}
+{% macro plot(chart_id, figure, label, height=220) -%}
+<div class="s-chart" id="{{ chart_id }}" data-chart="{{ chart_id }}-data"
+     data-chart-height="{{ height }}" role="img" aria-label="{{ label }}"></div>
+<script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
+{%- endmacro %}
+
+
+{# Plotly is three megabytes. It is loaded only by the two screens that draw
+   something, never by the form screens. #}
+{% macro chart_runtime() -%}
+<script src="{{ url_for('static', filename='vendor/plotly.min.js') }}" nonce="{{ csp_nonce }}" defer></script>
+<script src="{{ asset_url('js/core/charts.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{%- endmacro %}
+
+
+{# Live progress for a background analysis run. Announced politely so a
+   screen reader hears it change, and the page reloads itself once the run
+   finishes so the new numbers simply appear. #}
+{% macro working(job) -%}
+{% if job %}
+<section class="s-card s-working" data-analysis-progress
+         data-status-url="{{ url_for('analysis.status') }}"
+         aria-live="polite">
+  <h2 class="s-card-title">{{ icon('loader') }} Working out your numbers</h2>
+  <p class="s-working-message" data-analysis-message>
+    {{ job.message or 'This takes about a minute. You can keep using the app.' }}
+  </p>
+  <div class="s-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+       aria-valuenow="{{ job.progress }}" aria-label="How far along we are">
+    <span class="s-bar-fill" data-analysis-bar style="width: {{ job.progress }}%"></span>
+  </div>
+  <p class="s-hint">Nothing will be lost if you close this page.</p>
+</section>
+{% endif %}
+{%- endmacro %}
+
+
+{# The Get-started checklist. Used on both the home screen and /simple/start
+   so the two can never disagree about what is done. #}
+{% macro checklist(step_list, progress_text, compact=false) -%}
+<div class="s-steps">
+  <p class="s-progress">{{ icon('check-circle') }} {{ progress_text }}</p>
+  <ol class="s-step-list">
+    {% for step in step_list %}
+      <li class="s-step{{ ' is-done' if step.done }}">
+        <span class="s-step-number" aria-hidden="true">
+          {% if step.done %}{{ icon('check') }}{% else %}{{ step.number }}{% endif %}
+        </span>
+        <span class="s-step-body">
+          <span class="s-step-title">
+            {{ step.title }}
+            <span class="s-step-state">{{ 'Done' if step.done else 'Not done yet' }}</span>
+          </span>
+          {% if not compact %}<span class="s-step-detail">{{ step.detail }}</span>{% endif %}
+          {% if not step.done and step.url_endpoint %}
+            <a class="s-step-link" href="{{ url_for(step.url_endpoint) }}">
+              {{ step.action }} {{ icon('arrow-right', 'icon-sm') }}
+            </a>
+          {% endif %}
+        </span>
+      </li>
+    {% endfor %}
+  </ol>
+</div>
+{%- endmacro %}
+
+
+{# An honest paywall: what the thing is, what it would tell you, one link. #}
+{% macro locked(title, body, url, action='See what the paid plan costs') -%}
+<section class="s-card s-locked">
+  <h2 class="s-card-title">{{ icon('lock') }} {{ title }}</h2>
+  <p class="s-body">{{ body }}</p>
+  <a class="s-btn s-btn-quiet" href="{{ url }}">
+    {{ icon('arrow-right') }} <span>{{ action }}</span>
+  </a>
+</section>
+{%- endmacro %}

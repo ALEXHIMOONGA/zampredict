@@ -1,0 +1,159 @@
+{% extends "layouts/app.html" if current_user.is_authenticated else "layouts/public.html" %}
+{% from "partials/macros.html" import icon, badge, callout %}
+
+{% block title %}Upgrade to Pro{% endblock %}
+{% block topbar_title %}Upgrade to Pro{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset_url('css/billing.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="{{ 'section-tight' if not current_user.is_authenticated }}">
+<div class="container">
+
+  <div class="section-head section-head-center">
+    {% if blocked_feature %}
+      <span class="eyebrow">{{ icon('lock', 'icon-sm') }} {{ blocked_feature.name }}</span>
+      <h1 class="section-title">{{ blocked_feature.name }} is part of Pro</h1>
+      <p class="section-lede">{{ pitch }}</p>
+    {% else %}
+      <span class="eyebrow">{{ icon('sparkles', 'icon-sm') }} Pro plan</span>
+      <h1 class="section-title">Unlock everything ZamPredict can do</h1>
+      <p class="section-lede">
+        The full predictive platform for K{{ '{:,.0f}'.format(pro_plan.monthly_price) }} a month,
+        paid from your mobile money wallet.
+      </p>
+    {% endif %}
+  </div>
+
+  {% if entitlements.on_trial %}
+    <div class="container-narrow mb-8">
+      {{ callout('You are on the free trial with ' ~ entitlements.trial_days_left ~ ' day' ~
+                 ('' if entitlements.trial_days_left == 1 else 's') ~ ' left. Upgrading now keeps
+                 everything switched on — you will not lose the days you have remaining.',
+                 'info', 'Your trial is still running') }}
+    </div>
+  {% endif %}
+
+  <div class="grid mb-8" style="grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6);">
+    <section class="card">
+      <header class="card-header">
+        <div>
+          <h2 class="card-title">{{ icon('sparkles', 'icon-sm text-brand') }} What switches on</h2>
+          <p class="card-subtitle">Immediately, on the same account, with the data you already have.</p>
+        </div>
+      </header>
+      <div class="card-body">
+        <ul class="plan-list">
+          {% for highlight in pro_plan.highlights %}
+            <li>
+              {{ icon('check', 'icon-sm') }}
+              <span>{{ highlight }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="plan-card is-featured">
+      <div>
+        <div class="plan-name">Pro</div>
+        <p class="plan-tagline">{{ pro_plan.tagline }}</p>
+      </div>
+      <div>
+        <div class="plan-price">
+          K{{ '{:,.0f}'.format(pro_plan.monthly_price) }} <small>per month</small>
+        </div>
+        <p class="plan-price-note">
+          Pay for a year instead and it is K{{ '{:,.0f}'.format(pro_plan.annual_price) }} —
+          {{ annual_months_free }} months free.
+        </p>
+      </div>
+
+      <div class="stack gap-3">
+        {% if current_user.is_authenticated %}
+          <a class="btn btn-primary btn-xl btn-block"
+             href="{{ url_for('billing.checkout', cycle='monthly', next=next_path) }}">
+            {{ icon('wallet', 'icon-sm') }} Pay K{{ '{:,.0f}'.format(pro_plan.monthly_price) }} monthly
+          </a>
+          <a class="btn btn-lg btn-block"
+             href="{{ url_for('billing.checkout', cycle='annual', next=next_path) }}">
+            Pay K{{ '{:,.0f}'.format(pro_plan.annual_price) }} for the year
+          </a>
+        {% else %}
+          <a class="btn btn-primary btn-xl btn-block" href="{{ url_for('auth.register') }}">
+            Start free for {{ trial_days }} days
+          </a>
+          <a class="btn btn-lg btn-block" href="{{ url_for('auth.login') }}">
+            I already have an account
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="stack gap-2">
+        <span class="text-md text-subtle">
+          {{ icon('check-circle', 'icon-sm text-success') }} MTN, Airtel and Zamtel accepted
+        </span>
+        <span class="text-md text-subtle">
+          {{ icon('check-circle', 'icon-sm text-success') }} Approved with your own PIN
+        </span>
+        <span class="text-md text-subtle">
+          {{ icon('check-circle', 'icon-sm text-success') }} Stop renewing whenever you want
+        </span>
+      </div>
+
+      {% if next_path %}
+        <a class="btn btn-ghost btn-block" href="{{ next_path }}">
+          {{ icon('arrow-left', 'icon-sm') }} Not now, take me back
+        </a>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h2 class="card-title">{{ icon('table', 'icon-sm text-brand') }} Free compared with Pro</h2>
+        <p class="card-subtitle">
+          What you have now, and what you would have. See the full
+          <a href="{{ url_for('billing.pricing') }}">pricing page</a>.
+        </p>
+      </div>
+    </header>
+    <div class="table-wrap">
+      <table class="table compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="mark">Free</th>
+            <th class="mark">Pro</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="strong">{{ row.label }}</td>
+              {% for value in [row.free, row.pro] %}
+                <td class="mark">
+                  {% if value is sameas true %}
+                    {{ icon('check-circle', 'icon-sm icon-yes') }}
+                    <span class="sr-only">Included</span>
+                  {% elif value is sameas false %}
+                    {{ icon('minus', 'icon-sm icon-no') }}
+                    <span class="sr-only">Not included</span>
+                  {% else %}
+                    {{ value }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary, working with context %}
+
+{% block title %}How am I doing{% endblock %}
+
+{% block content %}
+{{ working(job) }}
+
+{% if not allowed %}
+  {# An honest wall. It explains what the thing is and what it would tell
+     them, and does not pretend they are missing out on magic. #}
+  <section class="s-hero" data-tone="steady">
+    <h1 class="s-headline">How your business is doing, out of 100</h1>
+    <p class="s-lead">
+      This is part of the paid plan. Here is exactly what it is, so you can
+      decide for yourself whether it is worth paying for.
+    </p>
+  </section>
+
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('gauge') }} What it would tell you</h2>
+    <p class="s-body">
+      {{ APP_NAME }} looks at six things and turns them into one number out of
+      100, with a sentence explaining each one:
+    </p>
+    <ul class="s-notes">
+      <li>Money coming in against money going out</li>
+      <li>Whether your sales are growing</li>
+      <li>How steadily you trade day to day</li>
+      <li>How well your records are kept</li>
+      <li>How you compare with businesses like yours</li>
+      <li>How much risk you are carrying</li>
+    </ul>
+    <p class="s-body">
+      It is the kind of summary a bank or a lender asks for. If nobody is
+      asking you for one, the free plan already shows you your sales, your
+      week-on-week change and what to expect next — which is what most people
+      need day to day.
+    </p>
+    <a class="s-inline-link" href="{{ upgrade_url }}">
+      See what the paid plan costs {{ icon('arrow-right', 'icon-sm') }}
+    </a>
+  </section>
+
+  <div class="s-actions">
+    {{ primary(url_for('simple.home'), 'Go back to my home screen', 'store') }}
+  </div>
+
+{% elif health %}
+  <section class="s-hero" data-tone="{{ 'good' if health.score >= 68 else ('watch' if health.score < 50 else 'steady') }}">
+    <h1 class="s-headline">{{ health.sentences[0] }}</h1>
+    {% for sentence in health.sentences[1:] %}
+      <p class="s-lead">{{ sentence }}</p>
+    {% endfor %}
+    {% if health.assessed_on %}
+      <p class="s-hint">Worked out on {{ simple_language.friendly_date(health.assessed_on) }}.</p>
+    {% endif %}
+  </section>
+
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('layers') }} What makes up that number</h2>
+    <ul class="s-verdicts">
+      {% for part in health.parts %}
+        <li class="s-verdict">{{ part.verdict }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <div class="s-actions">
+    {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+    <p class="s-hint s-centred">
+      The more days you write down, the more this number can be trusted.
+    </p>
+  </div>
+
+{% else %}
+  <section class="s-hero" data-tone="steady">
+    <h1 class="s-headline">Not enough sales written down yet</h1>
+    <p class="s-lead">
+      To score your business fairly we need to see a few weeks of trading. You
+      have written down {{ days_recorded }}
+      {{ simple_language.day_word(days_recorded) }} so far.
+    </p>
+  </section>
+
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('info') }} What happens next</h2>
+    <p class="s-body">
+      Keep adding your sales. {{ APP_NAME }} works this out on its own as soon
+      as there is enough to be fair about it.
+    </p>
+  </section>
+
+  <div class="s-actions">
+    {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+  </div>
+{% endif %}
+{% endblock %}

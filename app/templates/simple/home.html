@@ -1,0 +1,98 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary, secondary, card, plot, chart_runtime, working, checklist with context %}
+
+{% block title %}My business{% endblock %}
+
+{% block content %}
+{{ working(job) }}
+
+{% if first_run %}
+  {# The normal first-run state. No demo numbers, no empty chart, no zeroes
+     dressed up as results — just the shortest honest path to an answer. #}
+  <section class="s-hero" data-tone="steady">
+    <p class="s-hello">Hello {{ current_user.full_name.split()[0] }}</p>
+    <h1 class="s-headline">Let us get your first numbers</h1>
+    <p class="s-lead">
+      Tell {{ APP_NAME }} what you sold and it will show you how your business is
+      doing, and what to expect next. You can start with just one day.
+    </p>
+  </section>
+
+  {{ checklist(steps, progress) }}
+
+  <div class="s-actions">
+    {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+    {{ secondary(url_for('simple.upload'), 'I have a file of my sales', 'upload') }}
+  </div>
+
+{% else %}
+  <section class="s-hero" data-tone="{{ week.tone }}">
+    <p class="s-hello">{{ simple_language.friendly_date(week.end) }}</p>
+    <h1 class="s-headline">{{ week.headline }}</h1>
+    <p class="s-lead">{{ week.sentence }}</p>
+  </section>
+
+  {% call card('Your last 14 days', icon_name='bar-chart-3') %}
+    {{ plot('s-sales-chart', chart, 'A bar for each of the last 14 days, showing how much you sold on that day.') }}
+    <p class="s-hint">
+      Each bar is one day. A short bar is a quiet day; an empty space is a day
+      with nothing written down yet.
+    </p>
+  {% endcall %}
+
+  {% call card('What to expect next', icon_name='calendar-days') %}
+    {% if outlook.available %}
+      <p class="s-body">{{ outlook.sentence }}</p>
+      <a class="s-inline-link" href="{{ url_for('simple.forecast') }}">
+        See the days ahead {{ icon('arrow-right', 'icon-sm') }}
+      </a>
+    {% else %}
+      <p class="s-body">
+        We cannot tell you what is coming yet. Once you have written down about
+        three weeks of sales, {{ APP_NAME }} can work out what to expect.
+      </p>
+      <p class="s-hint">
+        You have written down {{ days_recorded }} {{ simple_language.day_word(days_recorded) }} so far.
+      </p>
+    {% endif %}
+  {% endcall %}
+
+  {% if advice %}
+    <section class="s-card" data-tone="watch">
+      <h2 class="s-card-title">{{ icon('megaphone') }} Things worth doing</h2>
+      <ul class="s-advice">
+        {% for item in advice %}
+          <li class="s-advice-item" data-tone="{{ item.tone }}">
+            <span class="s-advice-title">{{ item.title }}</span>
+            <span class="s-advice-text">{{ item.text }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if alerts_hidden > 0 %}
+        <p class="s-hint">
+          There {{ 'is' if alerts_hidden == 1 else 'are' }} {{ alerts_hidden }} more
+          {{ 'thing' if alerts_hidden == 1 else 'things' }} we could tell you about on the paid plan.
+          <a class="s-inline-link" href="{{ url_for('billing.upgrade', feature='all_alerts', next=request.path) }}">
+            See what it costs
+          </a>
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <div class="s-actions">
+    {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+    <p class="s-hint s-centred">
+      You have written down {{ days_recorded }} {{ simple_language.day_word(days_recorded) }} of sales.
+      {% if steps_done < steps|length %}
+        <a class="s-inline-link" href="{{ url_for('simple.start') }}">{{ progress }} — see what is left</a>
+      {% endif %}
+    </p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not first_run %}{{ chart_runtime() }}{% endif %}
+{% endblock %}

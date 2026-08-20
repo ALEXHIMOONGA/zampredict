@@ -1,0 +1,146 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, badge, callout %}
+
+{% block title %}Settings{% endblock %}
+{% block topbar_title %}Account settings{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('settings','icon-lg text-brand') }} Account settings</h1>
+    <p class="page-desc">Profile, security, notifications and your activity history.</p>
+  </div>
+</header>
+
+<div class="split">
+  <nav class="side-nav no-print">
+    <a class="is-active" href="#profile">Profile</a>
+    <a href="#security">Password &amp; security</a>
+    <a href="#notifications">Notifications</a>
+    <a href="#activity">Activity</a>
+    <a href="{{ url_for('settings.businesses') }}">Businesses</a>
+  </nav>
+
+  <div class="stack gap-6">
+    <section class="card" id="profile">
+      <header class="card-header">
+        <div>
+          <h2 class="card-title">{{ icon('user','icon-sm text-brand') }} Profile</h2>
+          <p class="card-subtitle">How you appear across the platform</p>
+        </div>
+        {% if current_user.email_verified %}
+          {{ badge('Email verified', 'success', dot=true) }}
+        {% else %}
+          <form method="post" action="{{ url_for('auth.resend_verification') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm" type="submit">{{ icon('mail','icon-sm') }} Resend verification</button>
+          </form>
+        {% endif %}
+      </header>
+      <div class="card-body">
+        <div class="row gap-4 mb-6">
+          <span class="avatar avatar-lg" style="background: {{ current_user.avatar_colour }}">
+            {{ current_user.initials }}
+          </span>
+          <div>
+            <div class="text-lg font-semibold">{{ current_user.full_name }}</div>
+            <div class="text-md text-subtle">{{ current_user.email }}</div>
+            <div class="row gap-2 mt-2">
+              {% for role in current_user.roles %}{{ badge(role.label, 'primary') }}{% endfor %}
+              {{ badge('Member since ' ~ current_user.created_at|date_h('%b %Y'), 'neutral') }}
+            </div>
+          </div>
+        </div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="grid grid-2" style="gap: var(--space-4);">
+            {{ field(form.full_name) }}
+            {{ field(form.email, icon_name='mail') }}
+          </div>
+          <div class="grid grid-2" style="gap: var(--space-4);">
+            {{ field(form.phone) }}
+            {{ field(form.job_title) }}
+          </div>
+          {{ form.submit(class="btn btn-primary") }}
+        </form>
+      </div>
+    </section>
+
+    <section class="card" id="security">
+      <header class="card-header">
+        <div>
+          <h2 class="card-title">{{ icon('lock','icon-sm text-brand') }} Password &amp; security</h2>
+          <p class="card-subtitle">
+            Last changed
+            {{ current_user.password_changed_at|time_ago if current_user.password_changed_at else 'at sign-up' }}
+          </p>
+        </div>
+      </header>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('settings.change_password') }}" novalidate>
+          {{ password_form.hidden_tag() }}
+          {{ field(password_form.current_password) }}
+          <div class="grid grid-2" style="gap: var(--space-4);">
+            {{ field(password_form.password) }}
+            {{ field(password_form.confirm) }}
+          </div>
+          {{ password_form.submit(class="btn btn-primary") }}
+        </form>
+
+        <hr>
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Last sign-in</dt>
+            <dd>{{ current_user.last_login_at|datetime_h if current_user.last_login_at else '—' }}</dd></div>
+          <div class="stat-row"><dt>Last sign-in address</dt><dd>{{ current_user.last_login_ip or '—' }}</dd></div>
+          <div class="stat-row"><dt>Account status</dt><dd>{{ current_user.status|title }}</dd></div>
+          <div class="stat-row"><dt>Idle session timeout</dt><dd>{{ config.SESSION_TIMEOUT_MINUTES }} minutes</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card" id="notifications">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('bell-ring','icon-sm text-brand') }} Notifications</h2>
+      </header>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('settings.notifications') }}">
+          {{ notification_form.hidden_tag() }}
+          <div class="stack gap-4 mb-5">
+            {% for f in [notification_form.notify_email, notification_form.notify_alerts,
+                         notification_form.notify_weekly_digest] %}
+              <label class="switch">
+                {{ f() }}
+                <span>
+                  <span class="text-md" style="display:block;">{{ f.label.text }}</span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {{ notification_form.submit(class="btn btn-primary") }}
+        </form>
+      </div>
+    </section>
+
+    <section class="card" id="activity">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('clock','icon-sm text-brand') }} Recent activity</h2>
+      </header>
+      <div class="card-body">
+        {% if activity %}
+          <div class="timeline">
+            {% for entry in activity %}
+              <div class="timeline-item">
+                <span class="timeline-dot">{{ icon(entry.icon, 'icon-sm') }}</span>
+                <div class="timeline-title">{{ entry.summary }}</div>
+                <div class="timeline-meta">{{ entry.created_at|datetime_h }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-md text-subtle">No activity recorded yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

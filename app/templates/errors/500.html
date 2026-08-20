@@ -1,0 +1,5 @@
+{% extends "errors/generic.html" %}
+{% set status_code = 500 %}
+{% set title = 'Something broke on our side' %}
+{% set message = 'The incident has been logged with a request identifier so it can be traced. Try again in a moment.' %}
+{% block title %}Server error{% endblock %}

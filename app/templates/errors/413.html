@@ -1,0 +1,5 @@
+{% extends "errors/generic.html" %}
+{% set status_code = 413 %}
+{% set title = 'That file is too large' %}
+{% set message = 'Uploads are capped at 32 MB. Split the file into smaller batches, or export a narrower date range.' %}
+{% block title %}File too large{% endblock %}

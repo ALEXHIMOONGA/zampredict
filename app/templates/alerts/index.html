@@ -1,0 +1,123 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, severity_badge, status_badge, pagination, empty_state %}
+
+{% block title %}Alerts{% endblock %}
+{% block topbar_title %}Alert centre{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('bell-ring', 'icon-lg text-brand') }} Alert centre</h1>
+    <p class="page-desc">
+      Rule-driven findings across cash flow, sales, inventory, viability, seasonality, market
+      position and data quality — each with an explanation and a specific recommended action.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('alerts.refresh') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('refresh-cw', 'icon-sm') }} Re-evaluate</button>
+    </form>
+  </div>
+</header>
+
+<div class="grid grid-4 mb-6">
+  {% for key, label, tone in [('critical','Critical','danger'), ('high','High','danger'),
+                              ('medium','Medium','warning'), ('low','Low','info')] %}
+    <a class="card admin-counter card-hover" href="{{ url_for('alerts.index', severity=key, status='open') }}">
+      <div class="admin-counter-value {{ 'text-danger' if tone == 'danger' else 'text-warning' if tone == 'warning' else 'text-info' }}">
+        {{ summary.by_severity.get(key, 0) }}
+      </div>
+      <div class="admin-counter-label">{{ label }} · open</div>
+    </a>
+  {% endfor %}
+</div>
+
+<section class="card">
+  <form method="get" class="table-toolbar">
+    <div class="search-box grow" style="width:auto; max-width: 320px;">
+      {{ icon('search', 'icon-sm') }}
+      <input class="input" type="search" name="q" value="{{ page_request.search or '' }}"
+             placeholder="Search insights…" data-search-input aria-label="Search alerts">
+    </div>
+    <select class="select" name="status" data-auto-submit style="width:auto;" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+        <option value="{{ status }}" {{ 'selected' if request.args.get('status') == status }}>{{ status|title }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="severity" data-auto-submit style="width:auto;" aria-label="Severity">
+      <option value="">All severities</option>
+      {% for severity in severities %}
+        <option value="{{ severity }}" {{ 'selected' if request.args.get('severity') == severity }}>{{ severity|title }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="category" data-auto-submit style="width:auto;" aria-label="Category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category }}" {{ 'selected' if request.args.get('category') == category }}>
+          {{ category|replace('_',' ')|title }}
+        </option>
+      {% endfor %}
+    </select>
+    {% if request.args %}<a class="btn btn-ghost btn-sm" href="{{ url_for('alerts.index') }}">{{ icon('x','icon-sm') }} Clear</a>{% endif %}
+  </form>
+
+  <form method="post" action="{{ url_for('alerts.bulk') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-toolbar hidden" data-bulk-bar style="background: var(--accent-subtle);">
+      <span class="text-sm font-medium"><strong data-bulk-count>0</strong> selected</span>
+      <button class="btn btn-sm" type="submit" name="action" value="acknowledge">Acknowledge</button>
+      <button class="btn btn-sm" type="submit" name="action" value="resolve">Resolve</button>
+      <button class="btn btn-sm" type="submit" name="action" value="dismiss">Dismiss</button>
+    </div>
+
+    <div class="card-body stack gap-3">
+      {% for alert in page.items %}
+        <article class="insight-row" data-severity="{{ alert.severity }}">
+          <input type="checkbox" name="alert_ids" value="{{ alert.id }}" data-row-select
+                 aria-label="Select {{ alert.title }}" style="margin-top: 10px;">
+          <span class="insight-mark">
+            {{ icon({'cash_flow':'wallet','inventory':'package','sales':'trending-down',
+                     'revenue':'banknote','expense':'receipt','viability':'gauge',
+                     'seasonality':'calendar-days','market':'globe','risk':'alert-triangle',
+                     'data_quality':'database'}.get(alert.category, 'alert-circle')) }}
+          </span>
+          <div class="grow">
+            <div class="row gap-2 wrap mb-1">
+              {{ severity_badge(alert.severity) }}
+              {{ status_badge(alert.status) }}
+              {{ badge(alert.category|replace('_',' ')|title, 'neutral') }}
+              <span class="text-xs text-subtle">{{ alert.created_at|time_ago }}</span>
+            </div>
+            <a class="insight-title" href="{{ url_for('alerts.detail', alert_id=alert.id) }}">{{ alert.title }}</a>
+            <p class="insight-body">{{ alert.message }}</p>
+            {% if alert.recommendation %}
+              <p class="text-sm text-success mt-2">
+                {{ icon('target', 'icon-sm') }} <strong>Do this:</strong> {{ alert.recommendation }}
+              </p>
+            {% endif %}
+          </div>
+          <div class="stack gap-2 shrink-0 no-print">
+            {% if alert.status == 'open' %}
+              <button class="btn btn-sm" type="submit" formaction="{{ url_for('alerts.update', alert_id=alert.id, action='acknowledge') }}">
+                Acknowledge
+              </button>
+            {% endif %}
+            {% if alert.status in ['open', 'acknowledged'] %}
+              <button class="btn btn-sm btn-soft" type="submit" formaction="{{ url_for('alerts.update', alert_id=alert.id, action='resolve') }}">
+                Resolve
+              </button>
+            {% endif %}
+          </div>
+        </article>
+      {% else %}
+        {{ empty_state('Nothing to show',
+                       'No insights match these filters. Re-evaluate to check the latest data.',
+                       'check-circle') }}
+      {% endfor %}
+    </div>
+  </form>
+  {{ pagination(page, 'alerts.index', 'insights') }}
+</section>
+{% endblock %}

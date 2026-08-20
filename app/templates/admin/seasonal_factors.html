@@ -1,0 +1,109 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, pagination, empty_state, callout %}
+
+{% block title %}Seasonal factors{% endblock %}
+{% block topbar_title %}Seasonal factor catalogue{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('calendar-days','icon-lg text-brand') }} Seasonal factor catalogue</h1>
+    <p class="page-desc">
+      The localised demand events every forecast in the platform is built on. Editing a multiplier
+      here changes the next forecast for every business it applies to.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('admin.reseed_seasonal_factors') }}"
+          data-confirm="Re-import the built-in catalogue? Existing entries with the same name are updated in place.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm" type="submit">{{ icon('refresh-cw','icon-sm') }} Re-import defaults</button>
+    </form>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin.edit_seasonal_factor') }}">
+      {{ icon('plus','icon-sm') }} Add factor
+    </a>
+  </div>
+</header>
+
+<div class="mb-6">
+  {{ callout('Multiplier 1.00 means no effect. 1.50 means demand is expected to be 50% higher during
+              the window. Confidence scales the applied uplift, so a 2.00 multiplier at 50% confidence
+              behaves like a 1.50 multiplier at full confidence. Ramp days spread the effect either
+              side of the window so demand builds and decays rather than stepping.',
+              'info', 'How the numbers are interpreted') }}
+</div>
+
+<section class="card">
+  <form method="get" class="table-toolbar">
+    <div class="search-box grow" style="width:auto;max-width:320px;">
+      {{ icon('search','icon-sm') }}
+      <input class="input" type="search" name="q" value="{{ page_request.search or '' }}"
+             placeholder="Search events…" data-search-input aria-label="Search factors">
+    </div>
+    <select class="select" name="type" data-auto-submit style="width:auto;" aria-label="Type">
+      <option value="">All types</option>
+      {% for type in types %}
+        <option value="{{ type }}" {{ 'selected' if request.args.get('type') == type }}>{{ type|title }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="region" data-auto-submit style="width:auto;" aria-label="Region">
+      <option value="">All regions</option>
+      <option value="national" {{ 'selected' if request.args.get('region') == 'national' }}>National</option>
+      {% for region in regions %}
+        <option value="{{ region.code }}" {{ 'selected' if request.args.get('region') == region.code }}>{{ region.name }}</option>
+      {% endfor %}
+    </select>
+    {% if request.args %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.seasonal_factors') }}">Clear</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Event</th><th>Type</th><th>Window</th><th>Region</th><th>Sector</th>
+            <th class="num">Multiplier</th><th class="num">Confidence</th><th class="num">Ramp</th>
+            <th>Active</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for factor in page.items %}
+          <tr>
+            <td>
+              <div class="strong">{{ factor.name }}</div>
+              <div class="text-xs text-subtle clamp-2" style="max-width: 360px;">{{ factor.description }}</div>
+            </td>
+            <td>{{ badge(factor.factor_type|title, 'neutral') }}</td>
+            <td class="text-sm">
+              {{ '%02d/%02d'|format(factor.start_day, factor.start_month) }} –
+              {{ '%02d/%02d'|format(factor.end_day, factor.end_month) }}
+            </td>
+            <td>{{ badge(factor.region_code|title, 'primary' if factor.region_code != 'national' else 'neutral') }}</td>
+            <td>{{ factor.sector_code|title if factor.sector_code else 'All' }}</td>
+            <td class="num {{ 'text-success' if factor.impact_multiplier > 1 else 'text-danger' }}">
+              ×{{ '%.2f'|format(factor.impact_multiplier) }}
+            </td>
+            <td class="num">{{ '%.0f'|format(factor.confidence * 100) }}%</td>
+            <td class="num text-xs text-subtle">−{{ factor.lead_days }}/+{{ factor.lag_days }}</td>
+            <td>{{ badge('Yes' if factor.is_active else 'No', 'success' if factor.is_active else 'neutral') }}</td>
+            <td>
+              <div class="row gap-1">
+                <a class="btn btn-ghost btn-sm btn-icon"
+                   href="{{ url_for('admin.edit_seasonal_factor', factor_id=factor.id) }}"
+                   aria-label="Edit">{{ icon('settings','icon-sm') }}</a>
+                <form method="post" action="{{ url_for('admin.delete_seasonal_factor', factor_id=factor.id) }}"
+                      data-confirm="Delete this seasonal factor?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete">
+                    {{ icon('trash-2','icon-sm') }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10">{{ empty_state('No factors match', 'Adjust the filters above.', 'calendar-days') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.seasonal_factors', 'factors') }}
+</section>
+{% endblock %}

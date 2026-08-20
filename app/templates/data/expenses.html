@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, badge, pagination, empty_state, meter %}
+
+{% block title %}Expenses{% endblock %}
+{% block topbar_title %}Operating expenses{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('receipt', 'icon-lg text-brand') }} Operating expenses</h1>
+    <p class="page-desc">
+      {{ total|money(0) }} recorded to date. Accurate expenses are what turn gross margin into real
+      profit and make the cash-runway figure trustworthy.
+    </p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);">
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">Recorded expenses</h2>
+    </header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Recurring</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for expense in page.items %}
+            <tr>
+              <td class="strong">{{ expense.expense_date|date_h }}</td>
+              <td>{{ badge(expense.category|replace('_',' ')|title, 'neutral') }}</td>
+              <td>{{ expense.description or '—' }}</td>
+              <td class="num strong">{{ expense.amount|money }}</td>
+              <td>{% if expense.is_recurring %}{{ badge('Monthly', 'info') }}{% else %}—{% endif %}</td>
+              <td>
+                <form method="post" action="{{ url_for('data.delete_expense', expense_id=expense.id) }}"
+                      data-confirm="Delete this expense?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete expense">
+                    {{ icon('trash-2', 'icon-sm') }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6">
+              {{ empty_state('No expenses recorded',
+                             'Without expenses the platform can only estimate profit from your declared
+                              monthly operating cost. Add your recurring costs to unlock accurate margins.',
+                             'receipt') }}
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page, 'data.expenses', 'expenses') }}
+  </section>
+
+  <aside class="stack gap-4">
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('plus', 'icon-sm text-brand') }} Record an expense</h2>
+      </header>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="grid grid-2" style="gap: var(--space-4);">
+            {{ field(form.expense_date) }}
+            {{ field(form.category) }}
+          </div>
+          {{ field(form.description, placeholder='Shop rent – June') }}
+          {{ field(form.amount, placeholder='4500.00') }}
+          <label class="checkbox mb-4">
+            {{ form.is_recurring() }}<span>This cost repeats every month</span>
+          </label>
+          {{ form.submit(class="btn btn-primary btn-block") }}
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Cost structure</h2></header>
+      <div class="card-body stack gap-3">
+        {% for row in by_category %}
+          <div>
+            <div class="row-between mb-1">
+              <span class="text-md">{{ row.category|replace('_',' ')|title }}</span>
+              <span class="text-md font-medium tabular">{{ row.amount|money(0) }}</span>
+            </div>
+            {{ meter(row.share) }}
+          </div>
+        {% else %}
+          <p class="text-sm text-subtle">Nothing recorded yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

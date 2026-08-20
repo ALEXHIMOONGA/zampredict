@@ -1,0 +1,39 @@
+{% extends "layouts/auth.html" %}
+{% from "partials/macros.html" import field, checkbox_field, icon %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block auth_content %}
+<h1 class="text-3xl font-bold mb-2">Welcome back</h1>
+<p class="text-muted mb-8">Sign in to your ZamPredict workspace.</p>
+
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+  {{ field(form.email, placeholder='you@business.co.zm', icon_name='mail') }}
+
+  <div class="field">
+    <div class="row-between">
+      {{ form.password.label(class="label") }}
+      <a class="text-sm" href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+    </div>
+    <div class="input-group">
+      <span class="input-icon">{{ icon('lock', 'icon-sm') }}</span>
+      {{ form.password(class="input" + (" is-invalid" if form.password.errors else ""), placeholder="••••••••••") }}
+    </div>
+    {% for error in form.password.errors %}
+      <p class="error-text">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+    {% endfor %}
+  </div>
+
+  {{ checkbox_field(form.remember) }}
+
+  {{ form.submit(class="btn btn-primary btn-lg btn-block") }}
+</form>
+
+<p class="text-md text-muted mt-6" style="text-align:center;">
+  New to ZamPredict? <a href="{{ url_for('auth.register') }}">Create an account</a>
+</p>
+
+{% endblock %}

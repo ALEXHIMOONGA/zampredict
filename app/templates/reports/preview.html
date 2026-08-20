@@ -1,0 +1,144 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge %}
+
+{% block title %}Report preview{% endblock %}
+{% block topbar_title %}Report preview{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary btn-sm no-print" type="button" onclick="window.print()">
+  {{ icon('printer','icon-sm') }} Print
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="report-sheet">
+  <h1>{{ payload.title }}</h1>
+  <p class="text-md text-subtle">{{ payload.subtitle }}</p>
+
+  <div class="report-meta">
+    <div class="report-meta-item">
+      <div class="report-meta-label">Business</div>
+      <div class="report-meta-value">{{ payload.business.name }}</div>
+    </div>
+    <div class="report-meta-item">
+      <div class="report-meta-label">Sector</div>
+      <div class="report-meta-value">{{ payload.business.sector }}</div>
+    </div>
+    <div class="report-meta-item">
+      <div class="report-meta-label">Region</div>
+      <div class="report-meta-value">{{ payload.business.region }}</div>
+    </div>
+    <div class="report-meta-item">
+      <div class="report-meta-label">Period</div>
+      <div class="report-meta-value">{{ payload.period }}</div>
+    </div>
+  </div>
+
+  <h2>Executive summary</h2>
+  {% for paragraph in payload.summary_paragraphs %}
+    <p>{{ paragraph }}</p>
+  {% endfor %}
+
+  <h2>Headline measures</h2>
+  <div class="report-meta">
+    {% for card in payload.kpis %}
+      <div class="report-meta-item">
+        <div class="report-meta-label">{{ card.label }}</div>
+        <div class="report-meta-value">{{ card.value_text }}</div>
+        <div style="font-size:11px;color:#64748B;">{{ card.change_text or card.sublabel }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if payload.performance_rows %}
+    <h2>Performance against the previous period</h2>
+    <table class="table table-compact">
+      <thead><tr><th>Measure</th><th class="num">Current</th><th class="num">Previous</th><th class="num">Change</th></tr></thead>
+      <tbody>
+        {% for row in payload.performance_rows %}
+          <tr><td>{{ row[0] }}</td><td class="num">{{ row[1] }}</td>
+              <td class="num">{{ row[2] }}</td><td class="num">{{ row[3] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if payload.assessment %}
+    <h2>Viability assessment</h2>
+    <p>{{ payload.assessment.summary }}</p>
+    <table class="table table-compact">
+      <thead><tr><th>Indicator</th><th class="num">Score</th><th class="num">Value</th><th class="num">Benchmark</th></tr></thead>
+      <tbody>
+        {% for component in payload.components %}
+          <tr>
+            <td>{{ component.label }}</td>
+            <td class="num">{{ '%.0f'|format(component.score) }}</td>
+            <td class="num">{{ component.value_text }}</td>
+            <td class="num">{{ component.benchmark_text }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if payload.forecast %}
+    <h2>Demand forecast</h2>
+    <p>{{ payload.forecast.narrative }}</p>
+    <table class="table table-compact">
+      <tbody>
+        <tr><td>Horizon</td><td class="num">{{ payload.forecast.horizon_days }} days</td></tr>
+        <tr><td>Projected total</td><td class="num">{{ payload.forecast.predicted_total_text }}</td></tr>
+        <tr><td>Daily average</td><td class="num">{{ payload.forecast.daily_average_text }}</td></tr>
+        <tr><td>Interval</td><td class="num">{{ payload.forecast.lower_total_text }} – {{ payload.forecast.upper_total_text }}</td></tr>
+        <tr><td>Model</td><td class="num">{{ payload.forecast.kernel|title }} · {{ '%.0f'|format(payload.forecast.accuracy) }}% accuracy</td></tr>
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if payload.seasonal_factors %}
+    <h2>Localised seasonal factors</h2>
+    <table class="table table-compact">
+      <thead><tr><th>Event</th><th class="num">Impact</th><th>Window</th><th>Region</th></tr></thead>
+      <tbody>
+        {% for factor in payload.seasonal_factors %}
+          <tr>
+            <td>{{ factor.name }}</td>
+            <td class="num">{{ '%+.0f'|format(factor.uplift_pct) }}%</td>
+            <td>{{ factor.start }} – {{ factor.end }}</td>
+            <td>{{ factor.region|title }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if payload.alerts %}
+    <h2>Risk register</h2>
+    {% for alert in payload.alerts %}
+      <p><strong>{{ alert.title }}</strong> ({{ alert.severity|title }})<br>
+         {{ alert.message }}
+         {% if alert.recommendation %}<br><em>Recommended action:</em> {{ alert.recommendation }}{% endif %}
+      </p>
+    {% endfor %}
+  {% endif %}
+
+  {% if payload.recommendations %}
+    <h2>Prioritised recommendations</h2>
+    {% for item in payload.recommendations %}
+      <p><strong>{{ item.priority }}. {{ item.action }}</strong><br>
+         {{ item.detail }}<br>
+         <em>Evidence:</em> {{ item.evidence }}</p>
+    {% endfor %}
+  {% endif %}
+
+  <h2>Methodology and data provenance</h2>
+  <p>{{ payload.methodology }}</p>
+  <table class="table table-compact">
+    <tbody>
+      {% for row in payload.methodology_rows %}
+        <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

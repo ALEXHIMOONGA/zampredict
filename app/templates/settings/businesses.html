@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, band_badge, empty_state %}
+
+{% block title %}Businesses{% endblock %}
+{% block topbar_title %}Your businesses{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('building-2','icon-lg text-brand') }} Your businesses</h1>
+    <p class="page-desc">
+      Each business has its own records, models, scores and reports. Switch between them from the
+      workspace selector at the top of the sidebar.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('settings.new_business') }}">
+      {{ icon('plus','icon-sm') }} Add a business
+    </a>
+  </div>
+</header>
+
+<div class="grid grid-2">
+  {% for business in businesses %}
+    <section class="card card-hover">
+      <div class="card-body">
+        <div class="row gap-4 mb-4">
+          <span class="avatar avatar-lg avatar-square">{{ business.display_name[:2]|upper }}</span>
+          <div class="grow">
+            <div class="text-lg font-semibold">{{ business.display_name }}</div>
+            <div class="text-sm text-subtle">
+              {{ business.sector.name }} · {{ business.region.name }} Province
+            </div>
+            <div class="row gap-2 mt-2 wrap">
+              {% if business.cached_score_band %}{{ band_badge(business.cached_score_band) }}{% endif %}
+              {{ badge(business.employee_count ~ ' employee(s)', 'neutral') }}
+              {% if active_business and business.id == active_business.id %}
+                {{ badge('Active workspace', 'primary', dot=true) }}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <dl class="stat-list mb-4">
+          <div class="stat-row"><dt>Health score</dt>
+            <dd>{{ '%.0f'|format(business.cached_health_score) if business.cached_health_score else '—' }}</dd></div>
+          <div class="stat-row"><dt>Monthly operating cost</dt>
+            <dd>{{ business.monthly_operating_cost|money(0) }}</dd></div>
+          <div class="stat-row"><dt>Trading since</dt>
+            <dd>{{ business.founded_on|date_h('%b %Y') if business.founded_on else '—' }}</dd></div>
+          <div class="stat-row"><dt>Last scored</dt>
+            <dd>{{ business.cached_scored_at|time_ago if business.cached_scored_at else 'Never' }}</dd></div>
+        </dl>
+        <div class="row gap-2">
+          <a class="btn btn-sm" href="{{ url_for('dashboard.switch_business', business_id=business.id) }}">
+            {{ icon('layout-dashboard','icon-sm') }} Open
+          </a>
+          <a class="btn btn-sm" href="{{ url_for('settings.edit_business', business_id=business.id) }}">
+            {{ icon('settings','icon-sm') }} Edit
+          </a>
+        </div>
+      </div>
+    </section>
+  {% else %}
+    <div class="span-2">
+      {{ empty_state('No businesses yet',
+                     'Create your first business profile to start importing data and forecasting.',
+                     'building-2', url_for('settings.new_business'), 'Add a business') }}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

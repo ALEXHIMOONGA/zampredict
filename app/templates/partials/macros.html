@@ -1,0 +1,310 @@
+{# ---------------------------------------------------------------------------
+   Reusable presentation macros. Every component in the UI is composed from
+   these so that spacing, tone and markup stay consistent.
+   --------------------------------------------------------------------------- #}
+
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro badge(text, tone='neutral', dot=false, icon_name=None) -%}
+<span class="badge badge-{{ tone }}{{ ' badge-dot' if dot }}">
+  {%- if icon_name %}{{ icon(icon_name, 'icon-sm') }}{% endif -%}
+  {{ text }}
+</span>
+{%- endmacro %}
+
+{% macro delta(value, suffix='%', invert=false) -%}
+{% set direction = 'flat' if value is none or (value|abs) < 0.05 else ('up' if value > 0 else 'down') %}
+{% set shown = direction if not invert else {'up':'down','down':'up','flat':'flat'}[direction] %}
+<span class="delta" data-direction="{{ shown }}">
+  {%- if direction == 'up' %}{{ icon('arrow-up', 'icon-sm') }}
+  {%- elif direction == 'down' %}{{ icon('arrow-down', 'icon-sm') }}
+  {%- else %}{{ icon('minus', 'icon-sm') }}{% endif -%}
+  {{ '%+.1f'|format(value or 0) }}{{ suffix }}
+</span>
+{%- endmacro %}
+
+{% macro kpi_card(card) -%}
+{% set value = card.value %}
+<article class="card kpi" data-tone="{{ card.tone or 'primary' }}">
+  <div class="kpi-top">
+    <div>
+      <div class="kpi-label">{{ card.label }}</div>
+    </div>
+    <span class="kpi-icon">{{ icon(card.icon or 'activity') }}</span>
+  </div>
+  <div>
+    {% if value is none %}
+      <div class="kpi-value text-subtle">—</div>
+    {% elif card.format == 'money' %}
+      <div class="kpi-value" data-count="{{ value }}" data-count-compact="true">K0</div>
+    {% elif card.format == 'percent' %}
+      <div class="kpi-value" data-count="{{ value }}" data-count-decimals="0" data-count-suffix="%">0%</div>
+    {% elif card.format == 'signed_percent' %}
+      <div class="kpi-value {{ 'text-success' if value >= 0 else 'text-danger' }}"
+           data-count="{{ value }}" data-count-decimals="1" data-count-suffix="%">0%</div>
+    {% elif card.format == 'score' %}
+      <div class="kpi-value" data-count="{{ value }}" data-count-decimals="0" data-count-suffix="/100">0</div>
+    {% elif card.format == 'months' %}
+      <div class="kpi-value">{{ '24+' if value >= 24 else '%.1f'|format(value) }}<span class="text-lg text-subtle"> months</span></div>
+    {% else %}
+      <div class="kpi-value" data-count="{{ value }}" data-count-decimals="0">0</div>
+    {% endif %}
+  </div>
+  <div class="kpi-meta">
+    {% if card.change is not none and card.change is defined %}
+      {% if card.change_is_absolute %}
+        <span class="badge badge-neutral">{{ '%.1f'|format(card.change) }}{{ card.change_suffix or '%' }}</span>
+      {% else %}
+        {{ delta(card.change, card.change_suffix or '%', card.invert or false) }}
+      {% endif %}
+    {% endif %}
+    <span class="kpi-sub">{{ card.sublabel }}</span>
+    {% if card.hint %}
+      <span class="tip" data-tip="{{ card.hint }}">{{ icon('help-circle', 'icon-sm text-subtle') }}</span>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro chart_card(chart_id, figure, title, subtitle=None, height=None, actions=true, size='') -%}
+<section class="card">
+  <header class="card-header">
+    <div>
+      <h3 class="card-title">{{ title }}</h3>
+      {% if subtitle %}<p class="card-subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if actions %}
+    <div class="card-actions no-print">
+      <button type="button" class="btn btn-ghost btn-sm btn-icon tip" data-tip="Download as PNG"
+              data-chart-download="{{ chart_id }}" data-chart-filename="zampredict-{{ chart_id }}"
+              aria-label="Download {{ title }} as PNG">
+        {{ icon('download', 'icon-sm') }}
+      </button>
+    </div>
+    {% endif %}
+  </header>
+  <div class="card-body">
+    <div id="{{ chart_id }}" class="chart {{ size }}" data-chart="{{ chart_id }}-data"
+         {% if height %}data-chart-height="{{ height }}"{% endif %}
+         role="img" aria-label="{{ title }}"></div>
+    <script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
+  </div>
+</section>
+{%- endmacro %}
+
+{% macro bare_chart(chart_id, figure, height=None, size='') -%}
+<div id="{{ chart_id }}" class="chart {{ size }}" data-chart="{{ chart_id }}-data"
+     {% if height %}data-chart-height="{{ height }}"{% endif %}></div>
+<script type="application/json" id="{{ chart_id }}-data">{{ figure|tojson }}</script>
+{%- endmacro %}
+
+{% macro field(form_field, placeholder=None, icon_name=None, cls='') -%}
+<div class="field {{ cls }}">
+  {{ form_field.label(class="label") }}
+  {% if icon_name %}
+  <div class="input-group">
+    <span class="input-icon">{{ icon(icon_name, 'icon-sm') }}</span>
+    {{ form_field(class="input" + (" is-invalid" if form_field.errors else ""), placeholder=placeholder or '') }}
+  </div>
+  {% else %}
+    {% if form_field.type == 'SelectField' %}
+      {{ form_field(class="select" + (" is-invalid" if form_field.errors else "")) }}
+    {% elif form_field.type == 'TextAreaField' %}
+      {{ form_field(class="textarea" + (" is-invalid" if form_field.errors else ""), placeholder=placeholder or '') }}
+    {% else %}
+      {{ form_field(class="input" + (" is-invalid" if form_field.errors else ""), placeholder=placeholder or '') }}
+    {% endif %}
+  {% endif %}
+  {% if form_field.description %}<p class="hint">{{ form_field.description }}</p>{% endif %}
+  {% for error in form_field.errors %}
+    <p class="error-text">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro checkbox_field(form_field) -%}
+<div class="field">
+  <label class="checkbox">
+    {{ form_field() }}
+    <span>{{ form_field.label.text }}</span>
+  </label>
+  {% for error in form_field.errors %}
+    <p class="error-text">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro empty_state(title, body, icon_name='layers', action_url=None, action_label=None) -%}
+<div class="empty-state">
+  <div class="empty-icon">{{ icon(icon_name, 'icon-xl') }}</div>
+  <h3 class="empty-title">{{ title }}</h3>
+  <p class="empty-body">{{ body }}</p>
+  {% if action_url and action_label %}
+    <a class="btn btn-primary" href="{{ action_url }}">{{ icon('plus', 'icon-sm') }}{{ action_label }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro callout(body, tone='info', title=None, icon_name=None) -%}
+{% set icons = {'info':'info','success':'check-circle','warning':'alert-triangle','danger':'alert-octagon'} %}
+<div class="callout callout-{{ tone }}">
+  {{ icon(icon_name or icons.get(tone, 'info'), 'callout-icon') }}
+  <div class="callout-body">
+    {% if title %}<div class="callout-title">{{ title }}</div>{% endif %}
+    {{ body }}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro pagination(page, endpoint, label='records') -%}
+{% if page.total > 0 %}
+<nav class="pagination" aria-label="Pagination">
+  <span>Showing <strong>{{ page.start_index }}</strong>–<strong>{{ page.end_index }}</strong>
+        of <strong>{{ '{:,}'.format(page.total) }}</strong> {{ label }}</span>
+  {% if page.pages > 1 %}
+  <div class="pagination-pages">
+    <a class="page-link {{ 'is-disabled' if not page.has_prev }}"
+       href="{{ page_url(endpoint, page.prev_page) }}" aria-label="Previous page">
+      {{ icon('chevron-left', 'icon-sm') }}
+    </a>
+    {% for number in page.window() %}
+      {% if number is none %}
+        <span class="page-gap">…</span>
+      {% else %}
+        <a class="page-link {{ 'is-active' if number == page.page }}"
+           href="{{ page_url(endpoint, number) }}"
+           {{ 'aria-current=page' if number == page.page }}>{{ number }}</a>
+      {% endif %}
+    {% endfor %}
+    <a class="page-link {{ 'is-disabled' if not page.has_next }}"
+       href="{{ page_url(endpoint, page.next_page) }}" aria-label="Next page">
+      {{ icon('chevron-right', 'icon-sm') }}
+    </a>
+  </div>
+  {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro sortable(label, column, endpoint) -%}
+{% set current = request.args.get('sort') %}
+{% set direction = request.args.get('dir', 'desc') %}
+<a href="{{ sort_url(endpoint, column) }}">
+  {{ label }}
+  {% if current == column %}
+    {{ icon('chevron-up' if direction == 'asc' else 'chevron-down', 'icon-sm') }}
+  {% else %}
+    {{ icon('chevrons-up-down', 'icon-sm text-subtle') }}
+  {% endif %}
+</a>
+{%- endmacro %}
+
+{% macro score_ring(value, size=84) -%}
+{% set radius = (size / 2) - 6 %}
+<div class="score-ring" data-ring="{{ value or 0 }}" style="width: {{ size }}px; height: {{ size }}px;">
+  <svg viewBox="0 0 {{ size }} {{ size }}">
+    <circle class="track" cx="{{ size/2 }}" cy="{{ size/2 }}" r="{{ radius }}"></circle>
+    <circle class="value" cx="{{ size/2 }}" cy="{{ size/2 }}" r="{{ radius }}"></circle>
+  </svg>
+  <output>{{ '%.0f'|format(value or 0) }}</output>
+</div>
+{%- endmacro %}
+
+{% macro meter(value, tone=None) -%}
+<div class="meter" data-meter="{{ value or 0 }}">
+  <div class="meter-fill" {% if tone %}data-tone="{{ tone }}"{% endif %} style="width:0%"></div>
+</div>
+{%- endmacro %}
+
+{% macro severity_badge(severity) -%}
+{% set tones = {'critical':'danger','high':'danger','medium':'warning','low':'info','info':'primary'} %}
+{{ badge(severity|title, tones.get(severity, 'neutral'), dot=true) }}
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set tones = {'open':'warning','acknowledged':'info','resolved':'success','dismissed':'neutral',
+                 'active':'success','pending':'warning','suspended':'danger','locked':'danger',
+                 'committed':'success','rejected':'danger','preview':'info','uploaded':'neutral',
+                 'succeeded':'success','failed':'danger','running':'info','queued':'neutral',
+                 'superseded':'neutral'} %}
+{{ badge(status|replace('_',' ')|title, tones.get(status, 'neutral')) }}
+{%- endmacro %}
+
+{% macro band_badge(band) -%}
+{% set tones = {'critical':'danger','at_risk':'warning','stable':'info','healthy':'success','thriving':'primary'} %}
+{{ badge(band|replace('_',' ')|title, tones.get(band, 'neutral'), dot=true) }}
+{%- endmacro %}
+
+{% macro stat_row(label, value, hint=None) -%}
+<div class="stat-row">
+  <dt>
+    {{ label }}
+    {% if hint %}<span class="tip" data-tip="{{ hint }}">{{ icon('help-circle', 'icon-sm text-subtle') }}</span>{% endif %}
+  </dt>
+  <dd>{{ value }}</dd>
+</div>
+{%- endmacro %}
+
+{% macro page_header(title, description=None, icon_name=None) -%}
+<header class="page-head">
+  <div>
+    {% if caller is defined %}{% endif %}
+    <h1 class="page-title">
+      {% if icon_name %}{{ icon(icon_name, 'icon-lg text-brand') }}{% endif %}
+      {{ title }}
+    </h1>
+    {% if description %}<p class="page-desc">{{ description }}</p>{% endif %}
+  </div>
+  <div class="page-actions no-print">{{ caller() if caller else '' }}</div>
+</header>
+{%- endmacro %}
+
+{% macro window_switcher(endpoint, current, choices, extra={}) -%}
+<div class="segmented no-print" role="group" aria-label="Time window">
+  {% for choice in choices %}
+    <a href="{{ url_for(endpoint, window=choice, **extra) }}"
+       class="{{ 'is-active' if choice == current }}">
+      {{ choice }}d
+    </a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# ---------------------------------------------------------------------------
+   Locked feature. Shown in place of a paid chart or panel so the layout keeps
+   its shape and the user learns what the plan actually buys. It says what the
+   feature is and links to the pricing page — it never renders a fake chart or
+   a button that does nothing.
+   --------------------------------------------------------------------------- #}
+{% macro locked_card(feature_key, title, subtitle=None, height=300) -%}
+{% set pitch = upgrade_pitch(feature_key) %}
+<section class="card is-locked">
+  <header class="card-header">
+    <div>
+      <h3 class="card-title">
+        {{ icon('lock', 'icon-sm text-subtle') }} {{ title }}
+      </h3>
+      {% if subtitle %}<p class="card-subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    <span class="badge badge-neutral">Pro</span>
+  </header>
+  <div class="card-body locked-body" style="min-height: {{ height }}px;">
+    <p class="locked-pitch">{{ pitch }}</p>
+    <a class="btn btn-primary btn-sm"
+       href="{{ url_for('billing.upgrade', feature=feature_key, next=request.path) }}">
+      {{ icon('sparkles', 'icon-sm') }} See what Pro adds
+    </a>
+  </div>
+</section>
+{%- endmacro %}
+
+{% macro locked_note(feature_key) -%}
+{% set pitch = upgrade_pitch(feature_key) %}
+<div class="locked-note">
+  {{ icon('lock', 'icon-sm') }}
+  <span class="grow">{{ pitch }}</span>
+  <a href="{{ url_for('billing.upgrade', feature=feature_key, next=request.path) }}">Upgrade</a>
+</div>
+{%- endmacro %}

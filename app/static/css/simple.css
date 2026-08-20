@@ -1,0 +1,736 @@
+/* ==========================================================================
+   ZamPredict Simple
+
+   A self-contained stylesheet for /simple. It depends on tokens.css for
+   colour and nothing else — not base.css, not components.css — so a phone on
+   a slow connection downloads two small files instead of five large ones.
+
+   The type scale here is deliberately not the one in tokens.css. That scale
+   starts at 15px and is tuned for information density on a desktop. This one
+   starts at 18px and is tuned for a 360px screen held at arm's length in
+   daylight. The colours are shared so the two interfaces still look like one
+   product.
+
+   Sizing rules that are not negotiable anywhere below:
+     - nothing tappable is smaller than 48px in either direction
+     - body text is never smaller than 16px
+     - colour never carries meaning on its own
+   ========================================================================== */
+
+.simple-body {
+  /* --- Simple type scale -------------------------------------------------- */
+  --s-text-sm: 1rem;        /* 16 — the smallest text on the interface       */
+  --s-text-base: 1.125rem;  /* 18 — body                                     */
+  --s-text-lg: 1.25rem;     /* 20 — card titles                              */
+  --s-text-xl: 1.5rem;      /* 24 — lead sentences                           */
+  --s-text-2xl: 1.875rem;   /* 30 — headlines                                */
+  --s-text-3xl: 2.25rem;    /* 36 — headlines, wide screens                  */
+
+  --s-tap: 56px;            /* comfortably above the 48px minimum            */
+  --s-gap: 1rem;
+  --s-gap-lg: 1.5rem;
+  --s-radius: 16px;
+  --s-nav-height: 76px;
+
+  /* Tone colours. Each is paired with a word in the markup — a red edge is
+     never the only thing telling somebody that sales are falling. */
+  --s-good: var(--emerald-600);
+  --s-good-bg: var(--emerald-50);
+  --s-watch: var(--amber-600);
+  --s-watch-bg: var(--amber-50);
+  --s-steady: var(--brand-600);
+  --s-steady-bg: var(--brand-50);
+
+  margin: 0;
+  padding: 0;
+  background: var(--slate-50);
+  color: var(--slate-900);
+  font-family: var(--font-sans);
+  font-size: var(--s-text-base);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+.simple-body * { box-sizing: border-box; }
+
+.simple-body h1,
+.simple-body h2,
+.simple-body p,
+.simple-body ul,
+.simple-body ol {
+  margin: 0;
+}
+
+.simple-body ul,
+.simple-body ol { padding: 0; list-style: none; }
+
+.simple-body img,
+.simple-body svg { display: block; max-width: 100%; }
+
+.simple-body strong { font-weight: 700; }
+
+/* --- Icons (this stylesheet does not load components.css) ----------------- */
+.simple-body .icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.18em;
+}
+.simple-body .icon-sm { width: 0.95em; height: 0.95em; }
+
+/* --- Focus. Visible, thick, and never removed. ---------------------------- */
+.simple-body :focus-visible {
+  outline: 3px solid var(--brand-500);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.s-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  padding: 1rem 1.25rem;
+  background: var(--brand-600);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.s-skip:focus { left: 0; }
+
+/* --------------------------------------------------------------------------
+   Shell
+   -------------------------------------------------------------------------- */
+
+.s-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-gap);
+  padding: 0.875rem 1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.s-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.s-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-600);
+  color: #fff;
+  font-size: 1.25rem;
+}
+
+.s-brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+.s-brand-name { font-size: var(--s-text-lg); font-weight: 700; }
+.s-brand-sub {
+  font-size: var(--s-text-sm);
+  color: var(--slate-600);
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-gap-lg);
+  max-width: 44rem;
+  margin: 0 auto;
+  /* The bottom nav is fixed over the page on a phone, so the last card needs
+     room to clear it — including any home-indicator inset. */
+  padding: var(--s-gap-lg) 1rem calc(var(--s-nav-height) + 2rem + env(safe-area-inset-bottom));
+}
+
+/* --- Navigation ----------------------------------------------------------
+   One element, two positions: pinned to the bottom of the viewport on a
+   phone (where thumbs are), sitting in the header row on a desktop. */
+.s-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #fff;
+  border-top: 1px solid var(--slate-200);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -2px 12px rgba(16, 24, 40, 0.06);
+}
+
+.s-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: var(--s-nav-height);
+  padding: 0.5rem 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--slate-600);
+  text-decoration: none;
+}
+
+.s-nav-item .icon { width: 1.6rem; height: 1.6rem; }
+.s-nav-item.is-here { color: var(--brand-600); }
+.s-nav-item.is-here .icon { stroke-width: 2.4; }
+.s-nav-item:active { background: var(--slate-100); }
+
+/* --------------------------------------------------------------------------
+   Flash messages. Banners, not toasts: somebody who reads slowly should not
+   lose the message before they have finished it.
+   -------------------------------------------------------------------------- */
+
+.s-flashes { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.s-flash {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--s-radius);
+  border: 2px solid;
+  font-weight: 600;
+}
+.s-flash[data-tone="good"]   { background: var(--s-good-bg);   border-color: var(--s-good);   color: var(--emerald-700); }
+.s-flash[data-tone="watch"]  { background: var(--s-watch-bg);  border-color: var(--s-watch);  color: #8a5a00; }
+.s-flash[data-tone="steady"] { background: var(--s-steady-bg); border-color: var(--brand-300); color: var(--brand-800); }
+
+/* --------------------------------------------------------------------------
+   Content blocks
+   -------------------------------------------------------------------------- */
+
+.s-hero {
+  padding: 1.5rem 1.25rem;
+  border-radius: var(--s-radius);
+  background: #fff;
+  border: 1px solid var(--slate-200);
+  border-left: 8px solid var(--brand-500);
+}
+.s-hero[data-tone="good"]   { border-left-color: var(--s-good); }
+.s-hero[data-tone="watch"]  { border-left-color: var(--s-watch); }
+.s-hero[data-tone="steady"] { border-left-color: var(--s-steady); }
+
+.s-hello {
+  font-size: var(--s-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--slate-500);
+  margin-bottom: 0.5rem !important;
+}
+
+.s-headline {
+  font-size: var(--s-text-2xl);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--slate-900);
+}
+
+.s-lead {
+  margin-top: 0.875rem !important;
+  font-size: var(--s-text-xl);
+  line-height: 1.45;
+  color: var(--slate-700);
+}
+
+.s-card {
+  padding: 1.25rem;
+  border-radius: var(--s-radius);
+  background: #fff;
+  border: 1px solid var(--slate-200);
+}
+.s-card[data-tone="good"]   { border-left: 8px solid var(--s-good); }
+.s-card[data-tone="watch"]  { border-left: 8px solid var(--s-watch); }
+.s-card[data-tone="steady"] { border-left: 8px solid var(--s-steady); }
+
+.s-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--s-text-lg);
+  font-weight: 700;
+  color: var(--slate-900);
+  margin-bottom: 0.875rem !important;
+}
+.s-card-title .icon { color: var(--brand-600); }
+
+.s-body {
+  font-size: var(--s-text-base);
+  color: var(--slate-700);
+}
+.s-body + .s-body { margin-top: 0.75rem !important; }
+
+.s-hint {
+  margin-top: 0.75rem !important;
+  font-size: var(--s-text-sm);
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+.s-centred { text-align: center; }
+
+.s-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  font-weight: 700;
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+
+.s-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.s-actions form { margin: 0; }
+.s-actions-row { margin-top: 1.25rem; }
+
+.s-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: var(--s-tap);
+  padding: 0.875rem 1.25rem;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  font-family: inherit;
+  font-size: var(--s-text-lg);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.s-btn .icon { width: 1.35rem; height: 1.35rem; }
+
+.s-btn-primary {
+  background: var(--brand-600);
+  color: #fff;
+}
+.s-btn-primary:hover { background: var(--brand-700); }
+.s-btn-primary:active { background: var(--brand-800); }
+
+.s-btn-quiet {
+  background: #fff;
+  color: var(--brand-700);
+  border-color: var(--slate-300);
+}
+.s-btn-quiet:hover { background: var(--slate-50); border-color: var(--slate-400); }
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+
+.s-form { display: flex; flex-direction: column; gap: 1.5rem; }
+
+.s-field { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.s-label {
+  font-size: var(--s-text-lg);
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.s-input {
+  width: 100%;
+  min-height: var(--s-tap);
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--slate-300);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--slate-900);
+  font-family: inherit;
+  /* 18px or larger stops iOS zooming the whole page when the field is
+     focused, which is disorienting on a small screen. */
+  font-size: var(--s-text-base);
+}
+.s-input:focus { border-color: var(--brand-500); }
+.s-input.is-wrong { border-color: var(--red-500); background: var(--red-50); }
+
+.s-select { appearance: none; background-image: none; }
+
+.s-money { position: relative; display: flex; align-items: center; }
+.s-money-mark {
+  position: absolute;
+  left: 1rem;
+  font-size: var(--s-text-xl);
+  font-weight: 700;
+  color: var(--slate-500);
+}
+.s-input-money {
+  padding-left: 2.5rem;
+  font-size: var(--s-text-2xl);
+  font-weight: 700;
+  min-height: 68px;
+}
+
+.s-wrong {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: var(--s-text-sm);
+  font-weight: 600;
+  color: var(--red-600);
+}
+
+/* --------------------------------------------------------------------------
+   Charts
+   -------------------------------------------------------------------------- */
+
+.s-chart { width: 100%; min-height: 200px; }
+
+/* --------------------------------------------------------------------------
+   Analysis progress
+   -------------------------------------------------------------------------- */
+
+.s-working { border-left: 8px solid var(--brand-500); }
+.s-working .s-card-title .icon { animation: s-spin 1.4s linear infinite; }
+.s-working-message { font-size: var(--s-text-base); color: var(--slate-700); }
+
+.s-bar {
+  margin-top: 1rem;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--slate-150);
+  overflow: hidden;
+}
+.s-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-500);
+  transition: width 400ms ease-out;
+}
+
+@keyframes s-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .s-working .s-card-title .icon { animation: none; }
+  .s-bar-fill { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Get-started checklist
+   -------------------------------------------------------------------------- */
+
+.s-steps {
+  padding: 1.25rem;
+  border-radius: var(--s-radius);
+  background: #fff;
+  border: 1px solid var(--slate-200);
+}
+
+.s-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--s-text-lg);
+  font-weight: 700;
+  color: var(--brand-700);
+  margin-bottom: 1rem !important;
+}
+
+.s-step-list { display: flex; flex-direction: column; gap: 1rem; }
+
+.s-step { display: flex; gap: 0.875rem; align-items: flex-start; }
+
+.s-step-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 2px solid var(--slate-300);
+  font-weight: 800;
+  color: var(--slate-600);
+}
+.s-step.is-done .s-step-number {
+  background: var(--s-good);
+  border-color: var(--s-good);
+  color: #fff;
+}
+
+.s-step-body { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.s-step-title {
+  font-size: var(--s-text-base);
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+/* The word, not just the tick: a green circle means nothing on its own. */
+.s-step-state {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--slate-100);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--slate-600);
+  vertical-align: 0.05em;
+}
+.s-step.is-done .s-step-state { background: var(--s-good-bg); color: var(--emerald-700); }
+
+.s-step-detail { font-size: var(--s-text-sm); color: var(--slate-600); }
+
+.s-step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  font-weight: 700;
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Lists: advice, notes, columns, sales rows, score verdicts
+   -------------------------------------------------------------------------- */
+
+.s-advice { display: flex; flex-direction: column; gap: 1rem; }
+
+.s-advice-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-left: 0.875rem;
+  border-left: 5px solid var(--slate-300);
+}
+.s-advice-item[data-tone="watch"] { border-left-color: var(--s-watch); }
+
+.s-advice-title { font-weight: 700; color: var(--slate-900); }
+.s-advice-text { font-size: var(--s-text-base); color: var(--slate-700); }
+
+.s-notes { display: flex; flex-direction: column; gap: 0.75rem; }
+.s-notes li {
+  position: relative;
+  padding-left: 1.5rem;
+  color: var(--slate-700);
+}
+.s-notes li::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.65em;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--brand-400);
+}
+
+.s-columns { display: flex; flex-direction: column; gap: 0.875rem; margin-top: 0.5rem; }
+.s-columns li {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+.s-column-name { display: block; font-weight: 700; font-size: var(--s-text-base); }
+.s-column-note { display: block; font-size: var(--s-text-sm); color: var(--slate-600); }
+
+.s-verdicts { display: flex; flex-direction: column; gap: 0.875rem; }
+.s-verdict {
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  color: var(--slate-800);
+}
+
+.s-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.s-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 1rem 1.125rem;
+  border-radius: var(--s-radius);
+  background: #fff;
+  border: 1px solid var(--slate-200);
+}
+
+.s-row-main { display: flex; flex-direction: column; }
+.s-row-day { font-weight: 700; color: var(--slate-900); }
+.s-row-what { font-size: var(--s-text-sm); color: var(--slate-600); }
+
+.s-row-amount {
+  font-size: var(--s-text-xl);
+  font-weight: 800;
+  color: var(--slate-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.s-row form { grid-column: 1 / -1; }
+
+.s-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--slate-200);
+  background: #fff;
+  color: var(--red-600);
+  font-family: inherit;
+  font-size: var(--s-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.s-remove:hover { background: var(--red-50); border-color: var(--red-400); }
+
+.s-locked { border-left: 8px solid var(--slate-400); }
+
+/* --------------------------------------------------------------------------
+   The quiet way back to the full product
+   -------------------------------------------------------------------------- */
+
+.s-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--slate-200);
+}
+.s-switch a,
+.s-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--s-text-sm);
+  font-weight: 600;
+  color: var(--slate-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.s-switch form { margin: 0; }
+
+/* --------------------------------------------------------------------------
+   Wider screens. The interface does not become a dashboard — it just stops
+   wasting the space, and the navigation moves up into the header.
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 760px) {
+  .simple-body {
+    --s-text-2xl: var(--s-text-3xl);
+  }
+
+  .s-top {
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .s-nav {
+    position: static;
+    display: flex;
+    gap: 0.25rem;
+    border-top: 0;
+    box-shadow: none;
+    padding-bottom: 0;
+  }
+
+  .s-nav-item {
+    flex-direction: row;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.5rem 0.875rem;
+    border-radius: 10px;
+    font-size: var(--s-text-sm);
+  }
+  .s-nav-item .icon { width: 1.2rem; height: 1.2rem; }
+  .s-nav-item.is-here { background: var(--brand-50); }
+
+  .s-main { padding: 2rem 2rem 4rem; }
+
+  .s-hero { padding: 2rem; }
+  .s-card { padding: 1.5rem; }
+
+  .s-actions { flex-direction: row; flex-wrap: wrap; }
+  .s-actions .s-btn { width: auto; min-width: 16rem; }
+
+  .s-row { grid-template-columns: 1fr auto auto; }
+  .s-row form { grid-column: auto; }
+  .s-remove { width: auto; padding: 0 1rem; }
+}
+
+/* --------------------------------------------------------------------------
+   Dark mode. tokens.css switches on [data-theme="dark"]; the simple shell
+   only needs the surfaces it hard-codes to follow.
+   -------------------------------------------------------------------------- */
+
+[data-theme="dark"] .simple-body,
+[data-theme="dark"].simple-body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .s-top,
+[data-theme="dark"] .s-nav,
+[data-theme="dark"] .s-hero,
+[data-theme="dark"] .s-card,
+[data-theme="dark"] .s-steps,
+[data-theme="dark"] .s-row,
+[data-theme="dark"] .s-input,
+[data-theme="dark"] .s-btn-quiet,
+[data-theme="dark"] .s-remove {
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .s-headline,
+[data-theme="dark"] .s-card-title,
+[data-theme="dark"] .s-row-day,
+[data-theme="dark"] .s-row-amount,
+[data-theme="dark"] .s-label,
+[data-theme="dark"] .s-step-title { color: var(--text-primary); }
+[data-theme="dark"] .s-lead,
+[data-theme="dark"] .s-body,
+[data-theme="dark"] .s-advice-text,
+[data-theme="dark"] .s-verdict,
+[data-theme="dark"] .s-notes li { color: var(--text-secondary); }
+[data-theme="dark"] .s-columns li,
+[data-theme="dark"] .s-verdict { background: var(--bg-sunken); border-color: var(--border-subtle); }
+[data-theme="dark"] .s-inline-link,
+[data-theme="dark"] .s-step-link,
+[data-theme="dark"] .s-progress { color: var(--accent-active); }

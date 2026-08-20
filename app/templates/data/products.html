@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, badge, meter, empty_state %}
+
+{% block title %}Product lines{% endblock %}
+{% block topbar_title %}Product lines{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('tag', 'icon-lg text-brand') }} Product &amp; service lines</h1>
+    <p class="page-desc">
+      Lines are the unit of analysis for composition, concentration risk and per-line forecasting.
+      Set an accurate unit cost and price so margins are computed correctly.
+    </p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);">
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">Catalogue</h2>
+      <span class="text-sm text-subtle">{{ categories|length }} line(s)</span>
+    </header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Line</th><th>Type</th><th class="num">Unit cost</th><th class="num">Unit price</th>
+            <th class="num">Margin</th><th class="num">Revenue</th><th style="width:120px;">Share</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for category in categories %}
+            {% set stats = breakdown.get(category.id) %}
+            <tr>
+              <td>
+                <div class="strong">{{ category.name }}</div>
+                <div class="text-xs text-subtle">
+                  per {{ category.unit }}{% if category.is_seasonal %} · seasonal{% endif %}
+                </div>
+              </td>
+              <td>{{ badge(category.kind|title, 'primary' if category.kind == 'service' else 'neutral') }}</td>
+              <td class="num">{{ category.unit_cost|money }}</td>
+              <td class="num">{{ category.unit_price|money }}</td>
+              <td class="num">{{ '%.1f'|format(category.gross_margin * 100) }}%</td>
+              <td class="num strong">{{ (stats.revenue if stats else 0)|money(0) }}</td>
+              <td>
+                <div class="row gap-2">
+                  {{ meter(stats.share if stats else 0) }}
+                  <span class="text-xs text-subtle tabular" style="min-width:38px;">
+                    {{ '%.0f'|format(stats.share if stats else 0) }}%
+                  </span>
+                </div>
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('data.delete_product', category_id=category.id) }}"
+                      data-confirm="Remove this product line? Historical records are kept.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete line">
+                    {{ icon('trash-2', 'icon-sm') }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8">
+              {{ empty_state('No product lines yet', 'Add your first line using the form beside this table.', 'tag') }}
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('plus', 'icon-sm text-brand') }} Add a line</h2>
+    </header>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.name, placeholder='Cooking oil') }}
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.kind) }}
+          {{ field(form.unit, placeholder='bottle') }}
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.unit_cost, placeholder='38.00') }}
+          {{ field(form.unit_price, placeholder='62.00') }}
+        </div>
+        {{ field(form.reorder_level, placeholder='24') }}
+        <label class="checkbox mb-4">
+          {{ form.is_seasonal() }}<span>Demand for this line is seasonal</span>
+        </label>
+        {{ form.submit(class="btn btn-primary btn-block") }}
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary, secondary, checklist with context %}
+
+{% block title %}Get started{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">Getting started</h1>
+  <p class="s-lead">
+    Three things and {{ APP_NAME }} can start telling you how your business is
+    doing. You can stop halfway and come back — nothing is lost.
+  </p>
+</section>
+
+{{ checklist(steps, progress) }}
+
+<div class="s-actions">
+  {% if not has_business %}
+    {{ primary(url_for('simple.setup_business'), 'Set up my business', 'store') }}
+  {% elif steps[1].done %}
+    {{ primary(url_for('simple.home'), 'Go to my home screen', 'store') }}
+  {% else %}
+    {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+    {{ secondary(url_for('simple.upload'), 'I have a file of my sales', 'upload') }}
+  {% endif %}
+</div>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('help-circle') }} Not sure about something?</h2>
+  <p class="s-body">
+    The help page explains every part of this in plain words, including what a
+    CSV file is and how to make one.
+  </p>
+  <a class="s-inline-link" href="{{ url_for('simple.help_page') }}">
+    Read the help page {{ icon('arrow-right', 'icon-sm') }}
+  </a>
+</section>
+{% endblock %}

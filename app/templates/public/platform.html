@@ -1,0 +1,52 @@
+{% extends "layouts/public.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Platform architecture{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container-narrow">
+    <span class="eyebrow">{{ icon('layers', 'icon-sm') }} Architecture</span>
+    <h1 class="section-title">How ZamPredict is put together</h1>
+    <p class="section-lede">
+      A layered Flask application over PostgreSQL, designed against the TOGAF Architecture
+      Development Method. Presentation, application services, domain repositories and
+      infrastructure are cleanly separated so each can evolve independently.
+    </p>
+
+    <div class="grid grid-2 mt-8">
+      {% for layer in [
+        {'icon': 'layout-dashboard', 'title': 'Presentation', 'body': 'Server-rendered Jinja templates and a versioned REST API share the same service layer, so nothing is computed twice.'},
+        {'icon': 'cpu', 'title': 'Application services', 'body': 'Forecasting, scoring, ingestion, alerting, simulation and reporting. Each owns its transaction boundary and raises typed domain errors.'},
+        {'icon': 'database', 'title': 'Domain & repositories', 'body': 'A normalised PostgreSQL schema with 29 tables. Repositories are the only code that issues queries.'},
+        {'icon': 'server-cog', 'title': 'Infrastructure', 'body': 'PostgreSQL 14+, Alembic migrations, a filesystem model registry, SMTP and a rate-limited HTTP edge.'}
+      ] %}
+        <article class="feature-card reveal">
+          <div class="feature-icon">{{ icon(layer.icon, 'icon-lg') }}</div>
+          <h3 class="feature-title">{{ layer.title }}</h3>
+          <p class="feature-body">{{ layer.body }}</p>
+        </article>
+      {% endfor %}
+    </div>
+
+    <h2 class="section-title mt-8" style="font-size: var(--text-2xl);">Analytical stack</h2>
+    <div class="card">
+      <div class="card-body">
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Time-series forecasting</dt><dd>Prophet with custom holiday frames, automatic fallback to STL + Holt-Winters + ridge</dd></div>
+          <div class="stat-row"><dt>Supervised demand</dt><dd>RandomForestRegressor over 30+ engineered calendar, lag, rolling and event features</dd></div>
+          <div class="stat-row"><dt>Viability</dt><dd>Calibrated RandomForestClassifier on rolling windows labelled by realised 90-day outcome</dd></div>
+          <div class="stat-row"><dt>Anomaly detection</dt><dd>Isolation Forest confirmed against a robust residual z-score</dd></div>
+          <div class="stat-row"><dt>Validation</dt><dd>Rolling-origin cross-validation; MAPE, RMSE, R², directional accuracy and interval coverage</dd></div>
+          <div class="stat-row"><dt>Visualisation</dt><dd>Plotly figures generated server-side, rendered client-side and re-used for PDF export</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="row gap-3 mt-8">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Get started</a>
+      <a class="btn btn-lg" href="{{ url_for('public.landing') }}">Back to overview</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

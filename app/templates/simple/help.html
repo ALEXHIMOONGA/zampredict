@@ -1,0 +1,109 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary with context %}
+
+{% block title %}Help{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">Help</h1>
+  <p class="s-lead">
+    Short answers to the things people ask most. If something here is still not
+    clear, that is our fault, not yours.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('store') }} What is this for?</h2>
+  <p class="s-body">
+    You write down what you sell. {{ APP_NAME }} adds it up, shows you whether
+    you are doing better or worse than last week, and tells you what to expect
+    in the days ahead so you can buy stock with more confidence.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('plus') }} How do I add my sales?</h2>
+  <p class="s-body">
+    Tap <strong>Add</strong> at the bottom of the screen. It asks three things:
+    the day, what you sold, and how much money came in. Only the money is
+    required — the day is already filled in with today.
+  </p>
+  <p class="s-body">
+    Do it once a day if you can, at closing time. A minute a day is enough.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('file-spreadsheet') }} What is a CSV file?</h2>
+  <p class="s-body">
+    A CSV is a table saved in the plainest possible way. If you keep your sales
+    in Excel, Google Sheets or any similar program, you can turn it into one
+    with <em>File &rarr; Save as</em> (or <em>Download as</em>) and choosing
+    <strong>CSV</strong> from the list of types.
+  </p>
+  <p class="s-body">The first line has the column names. Ours needs:</p>
+  <ul class="s-columns">
+    {% for column in columns %}
+      <li>
+        <span class="s-column-name">{{ column.label }}</span>
+        <span class="s-column-note">
+          {{ 'Required.' if column.required else 'Optional.' }} For example: {{ column.example }}
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+  <a class="s-inline-link" href="{{ url_for('simple.example_file') }}">
+    Download an example to look at {{ icon('arrow-right', 'icon-sm') }}
+  </a>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('calendar-days') }} How does it know what is coming?</h2>
+  <p class="s-body">
+    It looks at the pattern in the days you have already written down — which
+    days are busy, which are quiet, whether you are growing — and carries that
+    pattern forward. It also knows the Zambian calendar: holidays, harvest, and
+    the ceremonies in your province.
+  </p>
+  <p class="s-body">
+    It needs about three weeks of days before it can say anything useful, and
+    it will always tell you "give or take" how much, because nobody can know
+    the future exactly.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('trash-2') }} I made a mistake. Can I fix it?</h2>
+  <p class="s-body">
+    Yes. Go to <strong>My sales</strong>, find the day, and tap
+    <strong>Remove</strong>. Then add it again with the right amount. Nothing
+    you do here can break anything.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('lock') }} Is my information private?</h2>
+  <p class="s-body">
+    Your sales are yours. Nobody else using {{ APP_NAME }} can see them. When
+    we compare you with "businesses like yours", we use totals across many
+    businesses — never anyone's actual figures.
+  </p>
+</section>
+
+<section class="s-card">
+  <h2 class="s-card-title">{{ icon('layout-dashboard') }} What is the full version?</h2>
+  <p class="s-body">
+    The same information, with a lot more of it on screen at once: charts,
+    tables, product lines, expenses and reports. It is there whenever you want
+    it, and you can come back here at any time.
+  </p>
+  <a class="s-inline-link" href="{{ url_for('dashboard.overview') }}">
+    Have a look at the full version {{ icon('arrow-right', 'icon-sm') }}
+  </a>
+</section>
+
+<div class="s-actions">
+  {{ primary(url_for('simple.home'), 'Go back to my home screen', 'store') }}
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, empty_state, callout %}
+
+{% block title %}Inventory{% endblock %}
+{% block topbar_title %}Inventory position{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('package', 'icon-lg text-brand') }} Inventory position</h1>
+    <p class="page-desc">
+      {{ stock_value|money(0) }} of stock across {{ positions|length }} tracked line(s).
+      {% if at_risk %}<span class="text-danger">{{ at_risk|length }} line(s) need reordering.</span>{% endif %}
+    </p>
+  </div>
+</header>
+
+{% if at_risk %}
+  <div class="mb-6">
+    {{ callout('The following lines are at or below their reorder trigger: '
+               ~ at_risk|map(attribute='category')|join(', ')
+               ~ '. A stockout on a fast line costs the full gross margin on every unit you could
+                  have sold, which is almost always more than the cost of holding the stock.',
+               'warning', 'Reorder required') }}
+  </div>
+{% endif %}
+
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">Latest snapshot</h2>
+    {% if positions %}
+      <span class="text-sm text-subtle">As at {{ positions[0].snapshot_date|date_h }}</span>
+    {% endif %}
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Line</th><th class="num">Units on hand</th><th class="num">Reorder level</th>
+          <th class="num">Unit cost</th><th class="num">Stock value</th>
+          <th class="num">Days of cover</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in positions %}
+          <tr>
+            <td class="strong">{{ item.category }}</td>
+            <td class="num">{{ '%.0f'|format(item.units_on_hand) }}</td>
+            <td class="num">{{ '%.0f'|format(item.reorder_level) }}</td>
+            <td class="num">{{ item.unit_cost|money }}</td>
+            <td class="num strong">{{ item.stock_value|money(0) }}</td>
+            <td class="num">{{ '%.0f'|format(item.days_of_cover or 0) }}</td>
+            <td>
+              {% if item.below_reorder %}{{ badge('Reorder now', 'danger', dot=true) }}
+              {% elif (item.days_of_cover or 0) > 120 %}{{ badge('Overstocked', 'warning', dot=true) }}
+              {% else %}{{ badge('Healthy', 'success', dot=true) }}{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">
+            {{ empty_state('No inventory tracked',
+                           'Inventory snapshots let the platform score stock health, flag stockout risk
+                            and factor working capital into the cash runway.',
+                           'package', url_for('data.products'), 'Set reorder levels') }}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

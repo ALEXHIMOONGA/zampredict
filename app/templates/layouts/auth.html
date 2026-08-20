@@ -1,0 +1,61 @@
+{% extends "layouts/base.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block layout %}
+<div class="auth-shell">
+  <section class="auth-panel">
+    <div class="auth-inner">
+      <a class="row gap-3 mb-8" href="{{ url_for('public.landing') }}">
+        <span class="brand-mark">{{ icon('trending-up') }}</span>
+        <span class="stack">
+          <span class="brand-name">{{ APP_NAME }}</span>
+          <span class="brand-sub">Zambian SME analytics</span>
+        </span>
+      </a>
+      {% block auth_content %}{% endblock %}
+    </div>
+  </section>
+
+  <aside class="auth-aside">
+    <span class="eyebrow" style="background: rgba(255,255,255,0.16); color: #fff;">
+      {{ icon('sparkles', 'icon-sm') }} Built for Zambia
+    </span>
+    <p class="auth-quote mt-6">
+      {% block auth_quote %}
+        Forecasts that understand Kuomboka, Ncwala, the harvest cycle and the December surge —
+        because a generic model does not.
+      {% endblock %}
+    </p>
+    <div class="auth-points">
+      <div class="auth-point">
+        <span class="auth-point-icon">{{ icon('calendar-days', 'icon-sm') }}</span>
+        <div>
+          <div class="auth-point-title">31 localised demand events</div>
+          <div class="auth-point-body">
+            Traditional ceremonies, national holidays, school terms and the agricultural calendar,
+            each weighted by province and sector.
+          </div>
+        </div>
+      </div>
+      <div class="auth-point">
+        <span class="auth-point-icon">{{ icon('gauge', 'icon-sm') }}</span>
+        <div>
+          <div class="auth-point-title">Explainable scoring</div>
+          <div class="auth-point-body">
+            Six weighted dimensions with the reasoning written out — nothing is a black box.
+          </div>
+        </div>
+      </div>
+      <div class="auth-point">
+        <span class="auth-point-icon">{{ icon('shield-check', 'icon-sm') }}</span>
+        <div>
+          <div class="auth-point-title">Your data stays yours</div>
+          <div class="auth-point-body">
+            Tenant-scoped queries, hashed credentials, idle session timeout and a full audit trail.
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

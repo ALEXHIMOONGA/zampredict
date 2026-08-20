@@ -1,0 +1,380 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, kpi_card, chart_card, bare_chart, badge, band_badge,
+                                       severity_badge, empty_state, callout, meter, delta,
+                                       locked_card, locked_note %}
+
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-sm" href="{{ url_for('reports.index') }}">{{ icon('file-text', 'icon-sm') }} Reports</a>
+{# Re-runs the whole pipeline — retrain, reforecast, rescore, re-alert — not
+   just the alert rules. The dashboard polls /analysis/status and reloads when
+   it finishes. #}
+<form method="post" action="{{ url_for('analysis.run') }}" style="display:inline;" data-analysis-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="trigger" value="dashboard">
+  <input type="hidden" name="next" value="{{ url_for('dashboard.overview') }}">
+  <button class="btn btn-primary btn-sm" type="submit">
+    {{ icon('refresh-cw', 'icon-sm') }} Refresh insights
+  </button>
+</form>
+{% endblock %}
+
+{% block content %}
+{% set metrics = snapshot.metrics %}
+{% set assessment = snapshot.assessment %}
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ active_business.display_name }}</h1>
+    <p class="page-desc">
+      {{ active_business.sector.name }} · {{ active_business.region.name }} Province ·
+      {{ '{:,}'.format(metrics.record_count) }} records over {{ metrics.history_days }} days
+      {% if metrics.data_recency_days > 7 %}
+        · <span class="text-warning">data is {{ metrics.data_recency_days }} days old</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <div class="segmented no-print" role="group" aria-label="Reporting window">
+      {% for choice in window_choices %}
+        <a href="{{ url_for('dashboard.overview', window=choice) }}"
+           class="{{ 'is-active' if choice == window }}">{{ choice }}d</a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-sm" href="{{ url_for('data.import_wizard') }}">{{ icon('upload', 'icon-sm') }} Import</a>
+  </div>
+</header>
+
+<!-- Live strip -->
+<div class="live-strip mb-6" data-live-strip="{{ url_for('dashboard.live') }}" data-live-interval="45000">
+  <span class="row gap-2"><span class="live-dot"></span><span class="uppercase">Last 7 days</span></span>
+  <span class="live-metric"><span class="text-subtle">Revenue</span> <strong data-live="week_revenue">—</strong></span>
+  <span class="live-metric"><span class="text-subtle">Change</span> <strong data-live="week_change_pct">—</strong></span>
+  <span class="live-metric"><span class="text-subtle">Transactions</span> <strong data-live="week_transactions">—</strong></span>
+  <span class="live-metric"><span class="text-subtle">Customers</span> <strong data-live="week_customers">—</strong></span>
+  <span class="live-metric"><span class="text-subtle">Open insights</span> <strong data-live="open_alerts">—</strong></span>
+  <span class="text-xs text-subtle" style="margin-left:auto;">
+    Updated <span data-live-updated>—</span>
+  </span>
+</div>
+
+<!-- KPI grid -->
+<div class="kpi-grid stagger mb-6">
+  {% for card in snapshot.cards %}
+    {{ kpi_card(card) }}
+  {% endfor %}
+</div>
+
+{% if hidden_cards %}
+  <div class="mb-6">
+    {{ locked_note('advanced_kpis') }}
+  </div>
+{% endif %}
+
+<!-- Health & forecast -->
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);">
+  {% if not feature_available('viability_scoring') %}
+    {{ locked_card('viability_scoring', 'Business health',
+                   'Your eight-part health score and what drives it', height=300) }}
+  {% else %}
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h3 class="card-title">{{ icon('gauge', 'icon-sm text-brand') }} Business health</h3>
+        <p class="card-subtitle">
+          {% if assessment %}
+            Assessed {{ assessment.assessed_at|time_ago }} over a {{ assessment.window_days }}-day window
+          {% else %}
+            No assessment has been produced yet
+          {% endif %}
+        </p>
+      </div>
+      <div class="card-actions">
+        {% if assessment %}{{ band_badge(assessment.band) }}{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('viability.index') }}">
+          Details {{ icon('chevron-right', 'icon-sm') }}
+        </a>
+      </div>
+    </header>
+    <div class="card-body">
+      {% if assessment %}
+        <div class="score-hero">
+          {{ bare_chart('health-gauge', charts.health_gauge, height=210) }}
+          <div>
+            <p class="text-md text-muted clamp-3 mb-4">{{ assessment.summary }}</p>
+            <dl class="stat-list">
+              <div class="stat-row">
+                <dt>Viability</dt>
+                <dd>{{ '%.0f'|format(assessment.viability_score) }}/100</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Risk exposure</dt>
+                <dd>{{ '%.0f'|format(assessment.risk_score) }}/100</dd>
+              </div>
+              {% if assessment.survival_probability_12m %}
+              <div class="stat-row">
+                <dt>Modelled 90-day survival</dt>
+                <dd>{{ '%.0f'|format(assessment.survival_probability_12m * 100) }}%</dd>
+              </div>
+              {% endif %}
+              {% if percentile is not none %}
+              <div class="stat-row">
+                <dt>Sector percentile</dt>
+                <dd>{{ '%.0f'|format(percentile) }}th</dd>
+              </div>
+              {% endif %}
+              <div class="stat-row">
+                <dt>Assessment confidence</dt>
+                <dd>{{ '%.0f'|format(assessment.confidence * 100) }}%</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      {% else %}
+        {{ empty_state('No health score yet',
+                       'Run an assessment to score six dimensions of the business and get a ranked
+                        list of the actions that move the score most.',
+                       'gauge', url_for('viability.index'), 'Open viability') }}
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h3 class="card-title">{{ icon('bell-ring', 'icon-sm text-brand') }} Priority insights</h3>
+        <p class="card-subtitle">{{ snapshot.alerts.total }} open · ranked by impact</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('alerts.index') }}">
+        All insights {{ icon('chevron-right', 'icon-sm') }}
+      </a>
+    </header>
+    <div class="card-body stack gap-3">
+      {% if snapshot.alerts.top %}
+        {% for alert in snapshot.alerts.top %}
+          <a class="insight-row" data-severity="{{ alert.severity }}"
+             href="{{ url_for('alerts.detail', alert_id=alert.id) }}">
+            <span class="insight-mark">
+              {{ icon({'cash_flow':'wallet','inventory':'package','sales':'trending-down',
+                       'revenue':'banknote','expense':'receipt','viability':'gauge',
+                       'seasonality':'calendar-days','market':'globe','risk':'alert-triangle',
+                       'data_quality':'database'}.get(alert.category, 'alert-circle'), 'icon-sm') }}
+            </span>
+            <span class="grow">
+              <span class="insight-title">{{ alert.title }}</span>
+              <span class="insight-body clamp-2">{{ alert.message }}</span>
+            </span>
+            {{ severity_badge(alert.severity) }}
+          </a>
+        {% endfor %}
+      {% else %}
+        {{ empty_state('Nothing needs attention',
+                       'Every monitored indicator is currently inside tolerance. Insights are
+                        re-evaluated whenever you import data or run an assessment.',
+                       'check-circle') }}
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<!-- Forecast -->
+{% if charts.forecast %}
+  <div class="mb-6">
+{#- The stored narrative describes the whole horizon the forecast was computed
+    over. On a plan that only shows the next 30 days it would be describing a
+    chart the reader cannot see, so a shorter, accurate line replaces it. -#}
+{% if snapshot.forecast and feature_available('extended_forecast') %}
+  {% set forecast_blurb = snapshot.forecast.narrative %}
+{% elif snapshot.forecast %}
+  {% set forecast_blurb = 'The next ' ~ entitlements.max_forecast_horizon ~ ' days of expected revenue, based on your trading history.' %}
+{% else %}
+  {% set forecast_blurb = '' %}
+{% endif %}
+    {{ chart_card('forecast-chart', charts.forecast,
+                  'Revenue forecast', forecast_blurb,
+                  height=380, size='chart-lg') }}
+  </div>
+{% else %}
+  <section class="card mb-6">
+    <div class="card-body">
+      {{ empty_state('No forecast yet',
+                     'Generate a forecast to project the next quarter of demand with the Zambian
+                      seasonal calendar applied to your province and sector.',
+                     'trending-up', url_for('forecasting.index'), 'Open forecasting') }}
+    </div>
+  </section>
+{% endif %}
+
+<!-- Performance charts -->
+<div class="grid grid-2 mb-6">
+  {{ chart_card('revenue-trend', charts.revenue_trend, 'Revenue trajectory',
+                'Daily takings with the seven-day moving average', height=320) }}
+  {{ chart_card('monthly-performance', charts.monthly, 'Monthly performance',
+                'Revenue and expenses with net profit on the right axis', height=320) }}
+</div>
+
+<div class="grid grid-3 mb-6">
+  {% if charts.categories %}
+    {{ chart_card('category-treemap', charts.categories, 'Revenue composition',
+                  'Share of turnover by product line', height=300) }}
+    {{ chart_card('expense-donut', charts.expenses, 'Cost structure',
+                  'Operating expenses by category', height=300) }}
+    {{ chart_card('weekday-profile', charts.weekday, 'Weekly rhythm',
+                  'Average takings by day of week', height=300) }}
+  {% else %}
+    {{ locked_card('advanced_charts', 'Revenue composition',
+                   'Share of turnover by product line', height=220) }}
+    {{ locked_card('advanced_charts', 'Cost structure',
+                   'Operating expenses by category', height=220) }}
+    {{ locked_card('advanced_charts', 'Weekly rhythm',
+                   'Average takings by day of week', height=220) }}
+  {% endif %}
+</div>
+
+<div class="grid grid-2 mb-6">
+  {% if charts.radar %}
+    {{ chart_card('dimension-radar', charts.radar, 'Dimension profile',
+                  'Your scores against the sector average where a peer cohort exists', height=340) }}
+  {% else %}
+    {{ locked_card('advanced_charts', 'Dimension profile',
+                   'How you score across every dimension', height=240) }}
+  {% endif %}
+  {% if charts.score_trend %}
+    {{ chart_card('score-trend', charts.score_trend, 'Score history',
+                  'Health, viability and risk over successive assessments', height=340) }}
+  {% else %}
+    {{ locked_card('viability_scoring', 'Score history',
+                   'How your business health has moved over time', height=240) }}
+  {% endif %}
+</div>
+
+<!-- Detail rows -->
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);">
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h3 class="card-title">{{ icon('table', 'icon-sm text-brand') }} Product line performance</h3>
+        <p class="card-subtitle">Last {{ window }} days</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('analytics.index') }}">
+        Analytics {{ icon('chevron-right', 'icon-sm') }}
+      </a>
+    </header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product line</th>
+            <th class="num">Revenue</th>
+            <th class="num">Gross profit</th>
+            <th class="num">Margin</th>
+            <th style="width: 130px;">Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in snapshot.categories[:8] %}
+            <tr>
+              <td class="strong">{{ row.name }}</td>
+              <td class="num">{{ row.revenue|money(0) }}</td>
+              <td class="num">{{ row.gross_profit|money(0) }}</td>
+              <td class="num">{{ '%.1f'|format(row.margin) }}%</td>
+              <td>
+                <div class="row gap-2">
+                  {{ meter(row.share) }}
+                  <span class="text-xs text-subtle tabular" style="min-width: 40px;">
+                    {{ '%.0f'|format(row.share) }}%
+                  </span>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-subtle" style="padding: var(--space-8);">
+              No product-line data in this window.
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h3 class="card-title">{{ icon('clock', 'icon-sm text-brand') }} Business timeline</h3>
+    </header>
+    <div class="card-body">
+      {% if timeline %}
+        <div class="timeline">
+          {% for entry in timeline %}
+            <div class="timeline-item">
+              <span class="timeline-dot">{{ icon(entry.icon, 'icon-sm') }}</span>
+              <div class="timeline-title">{{ entry.summary }}</div>
+              <div class="timeline-meta">{{ entry.created_at|time_ago }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-md text-subtle">Activity will appear here as you use the platform.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<!-- Inventory -->
+{% if snapshot.inventory %}
+<section class="card">
+  <header class="card-header">
+    <div>
+      <h3 class="card-title">{{ icon('package', 'icon-sm text-brand') }} Inventory position</h3>
+      <p class="card-subtitle">
+        Snapshot of {{ snapshot.inventory|length }} tracked line(s) ·
+        {{ snapshot.metrics.inventory_value|money(0) }} on hand
+      </p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('data.inventory') }}">
+      Manage {{ icon('chevron-right', 'icon-sm') }}
+    </a>
+  </header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th class="num">On hand</th>
+          <th class="num">Reorder at</th>
+          <th class="num">Days cover</th>
+          <th class="num">Stock value</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in snapshot.inventory %}
+          <tr>
+            <td class="strong">{{ item.category }}</td>
+            <td class="num">{{ '%.0f'|format(item.units_on_hand) }}</td>
+            <td class="num">{{ '%.0f'|format(item.reorder_level) }}</td>
+            <td class="num">{{ '%.0f'|format(item.days_of_cover or 0) }}</td>
+            <td class="num">{{ item.stock_value|money(0) }}</td>
+            <td>
+              {% if item.below_reorder %}
+                {{ badge('Reorder now', 'danger', dot=true) }}
+              {% elif (item.days_of_cover or 0) > 120 %}
+                {{ badge('Overstocked', 'warning', dot=true) }}
+              {% else %}
+                {{ badge('Healthy', 'success', dot=true) }}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/pages/dashboard.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

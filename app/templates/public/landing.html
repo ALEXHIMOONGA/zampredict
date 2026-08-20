@@ -1,0 +1,358 @@
+{% extends "layouts/public.html" %}
+{% from "partials/macros.html" import icon %}
+
+{% block title %}Predictive analytics for Zambian SMEs{% endblock %}
+
+{% block content %}
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="hero-grid-bg" aria-hidden="true"></div>
+  <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+  <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+  <div class="hero-orb hero-orb-3" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow">{{ icon('sparkles', 'icon-sm') }} Localised forecasting for Zambia</span>
+      <h1 class="hero-title">
+        Know what your business will sell
+        <span class="accent">before the season arrives</span>
+      </h1>
+      <p class="hero-lede">
+        ZamPredict turns your own sales records into seasonal demand forecasts, an explainable
+        viability score and a prioritised list of actions — with Kuomboka, Ncwala, the harvest
+        marketing window and the December surge built into the model rather than bolted on.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-xl" href="{{ url_for('auth.register') }}">
+          Start free {{ icon('arrow-right', 'icon-sm') }}
+        </a>
+        <a class="btn btn-lg" href="#how">
+          {{ icon('play', 'icon-sm') }} See how it works
+        </a>
+      </div>
+      <div class="hero-trust">
+        <span>{{ icon('check-circle', 'icon-sm text-success') }} No credit card required</span>
+        <span>{{ icon('check-circle', 'icon-sm text-success') }} Import CSV or Excel in seconds</span>
+        <span>{{ icon('check-circle', 'icon-sm text-success') }} Works from 30 days of history</span>
+      </div>
+    </div>
+
+    <!-- Product preview -->
+    <div class="hero-preview reveal">
+      <div class="hero-preview-bar">
+        <span class="hero-preview-dot"></span>
+        <span class="hero-preview-dot"></span>
+        <span class="hero-preview-dot"></span>
+        <span class="text-xs text-subtle" style="margin-left: var(--space-3);">
+          zampredict.zm / dashboard
+        </span>
+      </div>
+      <div class="hero-preview-body">
+        <div class="grid grid-4 mb-6">
+          <div class="card kpi" data-tone="primary">
+            <div class="kpi-top">
+              <span class="kpi-label">Revenue · 90 days</span>
+              <span class="kpi-icon">{{ icon('banknote') }}</span>
+            </div>
+            <div class="kpi-value" data-count="1842500" data-count-compact="true">K0</div>
+            <div class="kpi-meta">
+              <span class="delta" data-direction="up">{{ icon('arrow-up', 'icon-sm') }}+18.4%</span>
+              <span class="kpi-sub">vs prior period</span>
+            </div>
+          </div>
+          <div class="card kpi" data-tone="success">
+            <div class="kpi-top">
+              <span class="kpi-label">Business health</span>
+              <span class="kpi-icon">{{ icon('gauge') }}</span>
+            </div>
+            <div class="kpi-value" data-count="78" data-count-suffix="/100">0</div>
+            <div class="kpi-meta"><span class="badge badge-success badge-dot">Healthy</span></div>
+          </div>
+          <div class="card kpi" data-tone="info">
+            <div class="kpi-top">
+              <span class="kpi-label">Forecast accuracy</span>
+              <span class="kpi-icon">{{ icon('target') }}</span>
+            </div>
+            <div class="kpi-value" data-count="{{ stats.average_accuracy }}" data-count-decimals="1" data-count-suffix="%">0%</div>
+            <div class="kpi-meta"><span class="kpi-sub">Cross-validated</span></div>
+          </div>
+          <div class="card kpi" data-tone="warning">
+            <div class="kpi-top">
+              <span class="kpi-label">Cash runway</span>
+              <span class="kpi-icon">{{ icon('wallet') }}</span>
+            </div>
+            <div class="kpi-value">7.4<span class="text-lg text-subtle"> months</span></div>
+            <div class="kpi-meta"><span class="kpi-sub">At current burn</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">{{ icon('trending-up', 'icon-sm text-brand') }} 90-day revenue forecast</h3>
+              <p class="card-subtitle">Prophet kernel with the Western Province seasonal catalogue applied</p>
+            </div>
+            <span class="badge badge-primary">Kuomboka window included</span>
+          </div>
+          <div class="card-body">
+            <div id="hero-chart" class="chart" data-chart="hero-chart-data" data-chart-height="300"></div>
+            <script type="application/json" id="hero-chart-data">
+              {
+                "data": [
+                  {"type":"scatter","x":["2026-05-01","2026-05-08","2026-05-15","2026-05-22","2026-05-29","2026-06-05","2026-06-12","2026-06-19","2026-06-26","2026-07-03","2026-07-10","2026-07-17","2026-07-24","2026-07-31"],
+                   "y":[268000,241000,283000,262000,255000,247000,238000,251000,246000,239000,244000,236000,241000,238000],
+                   "mode":"lines","name":"Actual","line":{"color":"#667085","width":1.8},
+                   "hovertemplate":"%{x|%d %b}<br>Actual: K%{y:,.0f}<extra></extra>"},
+                  {"type":"scatter","x":["2026-07-31","2026-08-07","2026-08-14","2026-08-21","2026-08-28","2026-09-04","2026-09-11","2026-09-18","2026-09-25","2026-10-02","2026-10-09","2026-10-16","2026-10-23","2026-10-30"],
+                   "y":[238000,252000,289000,318000,296000,271000,264000,272000,281000,268000,259000,266000,341000,302000],
+                   "mode":"lines","name":"Forecast","line":{"color":"#1B4DFF","width":2.8},
+                   "hovertemplate":"%{x|%d %b}<br>Forecast: K%{y:,.0f}<extra></extra>"},
+                  {"type":"scatter","x":["2026-07-31","2026-08-07","2026-08-14","2026-08-21","2026-08-28","2026-09-04","2026-09-11","2026-09-18","2026-09-25","2026-10-02","2026-10-09","2026-10-16","2026-10-23","2026-10-30","2026-10-30","2026-10-23","2026-10-16","2026-10-09","2026-10-02","2026-09-25","2026-09-18","2026-09-11","2026-09-04","2026-08-28","2026-08-21","2026-08-14","2026-08-07","2026-07-31"],
+                   "y":[238000,281000,326000,362000,341000,315000,309000,320000,333000,322000,314000,325000,404000,368000,239000,281000,211000,207000,216000,231000,226000,222000,230000,254000,277000,254000,224000,238000],
+                   "fill":"toself","fillcolor":"rgba(27,77,255,0.12)","line":{"color":"rgba(0,0,0,0)"},
+                   "name":"90% interval","hoverinfo":"skip"}
+                ],
+                "layout": {
+                  "font":{"family":"Inter, sans-serif","size":11,"color":"#475467"},
+                  "paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)",
+                  "margin":{"l":56,"r":16,"t":10,"b":36},
+                  "hovermode":"x unified",
+                  "xaxis":{"gridcolor":"#E8EBF0","linecolor":"#E8EBF0","tickfont":{"size":10,"color":"#667085"},"type":"date"},
+                  "yaxis":{"gridcolor":"#E8EBF0","linecolor":"#E8EBF0","tickprefix":"K","tickfont":{"size":10,"color":"#667085"}},
+                  "legend":{"orientation":"h","y":1.06,"x":0,"font":{"size":10}},
+                  "shapes":[{"type":"line","x0":"2026-07-31","x1":"2026-07-31","y0":0,"y1":1,"yref":"paper","line":{"color":"#98A2B3","width":1,"dash":"dash"}}]
+                },
+                "config": {"displaylogo": false, "responsive": true,
+                           "modeBarButtonsToRemove":["lasso2d","select2d","autoScale2d"]}
+              }
+            </script>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="section-tight" id="platform">
+  <div class="container">
+    <div class="stat-strip reveal">
+      <div class="stat-item">
+        <div class="stat-value" data-count="{{ stats.records }}" data-count-decimals="0">0</div>
+        <div class="stat-label">Transaction records analysed</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" data-count="{{ stats.revenue_analysed }}" data-count-compact="true">K0</div>
+        <div class="stat-label">Trading value modelled</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" data-count="{{ stats.seasonal_factors }}" data-count-decimals="0">0</div>
+        <div class="stat-label">Localised demand events</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" data-count="{{ stats.average_accuracy }}" data-count-decimals="1" data-count-suffix="%">0%</div>
+        <div class="stat-label">Mean validated accuracy</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" data-count="10" data-count-decimals="0">0</div>
+        <div class="stat-label">Provinces covered</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CAPABILITIES ===================== -->
+<section class="section" id="capabilities">
+  <div class="container">
+    <div class="section-head section-head-center reveal">
+      <span class="eyebrow">{{ icon('layers', 'icon-sm') }} Capabilities</span>
+      <h2 class="section-title">Everything an SME needs to plan with confidence</h2>
+      <p class="section-lede">
+        Six connected modules built on one data model. Import once and every module — forecasting,
+        scoring, alerting, simulation, benchmarking and reporting — works from the same numbers.
+      </p>
+    </div>
+    <div class="grid grid-3">
+      {% for feature in features %}
+        <article class="feature-card reveal">
+          <div class="feature-icon">{{ icon(feature.icon, 'icon-lg') }}</div>
+          <h3 class="feature-title">{{ feature.title }}</h3>
+          <p class="feature-body">{{ feature.body }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SEASONALITY SPOTLIGHT ===================== -->
+<section class="section-tight">
+  <div class="container">
+    <div class="card reveal" style="overflow: hidden;">
+      <div class="grid" style="grid-template-columns: 1fr 1.15fr; gap: 0;">
+        <div style="padding: var(--space-10);">
+          <span class="eyebrow">{{ icon('calendar-days', 'icon-sm') }} The differentiator</span>
+          <h2 class="section-title" style="font-size: var(--text-2xl);">
+            Generic forecasting tools have never heard of Kuomboka
+          </h2>
+          <p class="section-lede" style="font-size: var(--text-md);">
+            Off-the-shelf models ship with a Western holiday set. They cannot see that a shop in Mongu
+            triples its takings for two weeks in April, that Chipata peaks around Ncwala in February,
+            or that rural cash tightens through the November planting squeeze.
+          </p>
+          <p class="section-lede" style="font-size: var(--text-md);">
+            ZamPredict carries a curated catalogue of Zambian ceremonies, public holidays, school terms
+            and agricultural windows. Each entry has a demand multiplier, a confidence level, a ramp-up
+            and ramp-down profile and a province — and the forecasting kernel consumes them as
+            first-class regressors.
+          </p>
+          <div class="row gap-2 wrap mt-6">
+            <span class="chip">Kuomboka · +105%</span>
+            <span class="chip">Ncwala · +72%</span>
+            <span class="chip">Festive season · +115%</span>
+            <span class="chip">Harvest marketing · +44%</span>
+            <span class="chip">Planting squeeze · −18%</span>
+            <span class="chip">Mutomboko · +62%</span>
+          </div>
+        </div>
+        <div style="background: var(--bg-subtle); padding: var(--space-8); border-left: 1px solid var(--border-subtle);">
+          <div id="seasonality-preview" class="chart" data-chart="seasonality-preview-data" data-chart-height="380"></div>
+          <script type="application/json" id="seasonality-preview-data">
+            {
+              "data": [{
+                "type":"bar","orientation":"h",
+                "y":["Planting squeeze","January contraction","School term 1","Independence Day","Harvest marketing","Mutomboko","Likumbi Lya Mize","Ncwala","Victoria Falls peak","Kuomboka","Festive season"],
+                "x":[-18,-26,28,52,44,62,68,72,92,105,115],
+                "marker":{"color":["#DC2626","#DC2626","#0E9F6E","#0E9F6E","#0E9F6E","#0E9F6E","#0E9F6E","#0E9F6E","#0E9F6E","#0E9F6E","#1B4DFF"],"line":{"width":0}},
+                "hovertemplate":"<b>%{y}</b><br>Demand impact: %{x:+.0f}%<extra></extra>"
+              }],
+              "layout": {
+                "font":{"family":"Inter, sans-serif","size":11,"color":"#475467"},
+                "paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)",
+                "margin":{"l":150,"r":24,"t":8,"b":40},
+                "showlegend":false,
+                "xaxis":{"title":{"text":"Expected demand impact (%)","font":{"size":10}},"gridcolor":"#E8EBF0","zeroline":true,"zerolinecolor":"#CBD2DD","tickfont":{"size":10}},
+                "yaxis":{"gridcolor":"rgba(0,0,0,0)","tickfont":{"size":11}}
+              },
+              "config": {"displaylogo": false, "responsive": true, "staticPlot": false,
+                         "modeBarButtonsToRemove":["lasso2d","select2d","autoScale2d","zoom2d","pan2d"]}
+            }
+          </script>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head section-head-center reveal">
+      <span class="eyebrow">{{ icon('zap', 'icon-sm') }} How it works</span>
+      <h2 class="section-title">Three steps from spreadsheet to decision</h2>
+    </div>
+    <div class="workflow">
+      {% for step in workflow %}
+        <div class="workflow-step reveal">
+          <div class="workflow-number">{{ step.step }}</div>
+          <h3 class="feature-title">{{ step.title }}</h3>
+          <p class="feature-body">{{ step.body }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTORS ===================== -->
+<section class="section-tight" id="sectors">
+  <div class="container">
+    <div class="section-head section-head-center reveal">
+      <span class="eyebrow">{{ icon('store', 'icon-sm') }} Sectors</span>
+      <h2 class="section-title">Tuned to how each sector actually trades</h2>
+      <p class="section-lede">
+        Margin norms, inventory turnover, seasonality strength and the relevant event calendar all
+        change with the sector. ZamPredict models each one differently.
+      </p>
+    </div>
+    <div class="grid grid-3">
+      {% for sector in sectors %}
+        <div class="sector-tile reveal">
+          <span class="sector-icon">{{ icon(sector.icon) }}</span>
+          <div>
+            <div class="font-semibold">{{ sector.name }}</div>
+            <div class="text-sm text-subtle">{{ sector.note }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TESTIMONIALS ===================== -->
+<section class="section">
+  <div class="container">
+    <div class="section-head section-head-center reveal">
+      <span class="eyebrow">{{ icon('star', 'icon-sm') }} In practice</span>
+      <h2 class="section-title">What changes when the forecast is local</h2>
+    </div>
+    <div class="grid grid-3">
+      {% for testimonial in testimonials %}
+        <figure class="testimonial reveal">
+          <blockquote class="testimonial-quote">{{ testimonial.quote }}</blockquote>
+          <figcaption class="testimonial-person">
+            <span class="avatar">{{ testimonial.initials }}</span>
+            <span>
+              <span class="font-semibold" style="display:block;">{{ testimonial.name }}</span>
+              <span class="text-sm text-subtle">{{ testimonial.role }} · {{ testimonial.location }}</span>
+            </span>
+          </figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section class="section-tight" id="faq">
+  <div class="container-narrow">
+    <div class="section-head section-head-center reveal">
+      <span class="eyebrow">{{ icon('help-circle', 'icon-sm') }} Questions</span>
+      <h2 class="section-title">Before you start</h2>
+    </div>
+    <div class="card reveal">
+      <div class="card-body">
+        {% for faq in faqs %}
+          <div class="accordion-item">
+            <button class="accordion-trigger" type="button">
+              {{ faq.question }}
+              {{ icon('chevron-down') }}
+            </button>
+            <div class="accordion-panel">
+              <div class="accordion-content">{{ faq.answer }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CTA ===================== -->
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-band reveal">
+      <h2 class="cta-title">Put your next season on evidence rather than instinct</h2>
+      <p class="cta-lede">
+        Create an account, import a spreadsheet and see your first forecast in under five minutes.
+      </p>
+      <div class="row gap-3" style="justify-content: center; flex-wrap: wrap;">
+        <a class="btn btn-xl btn-on-dark" href="{{ url_for('auth.register') }}">
+          Create your account {{ icon('arrow-right', 'icon-sm') }}
+        </a>
+        <a class="btn btn-xl btn-outline-light" href="{{ url_for('auth.login') }}">Sign in</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, callout %}
+
+{% block title %}System{% endblock %}
+{% block topbar_title %}System settings{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('server-cog','icon-lg text-brand') }} System</h1>
+    <p class="page-desc">Runtime configuration, platform counters and recent telemetry.</p>
+  </div>
+</header>
+
+<div class="grid grid-4 mb-6">
+  <section class="card admin-counter">
+    <div class="admin-counter-value">{{ 'Yes' if kernels.prophet_installed else 'No' }}</div>
+    <div class="admin-counter-label">Prophet installed</div>
+  </section>
+  <section class="card admin-counter">
+    <div class="admin-counter-value">{{ registry.artefacts }}</div>
+    <div class="admin-counter-label">Model artefacts</div>
+  </section>
+  <section class="card admin-counter">
+    <div class="admin-counter-value">{{ registry.bytes|file_size }}</div>
+    <div class="admin-counter-label">Registry size</div>
+  </section>
+  <section class="card admin-counter">
+    <div class="admin-counter-value">{{ counters.seasonal_factors }}</div>
+    <div class="admin-counter-label">Seasonal factors</div>
+  </section>
+</div>
+
+{% if not kernels.prophet_installed %}
+  <div class="mb-6">
+    {{ callout('Prophet is not installed on this host. The statistical kernel (STL decomposition,
+                Holt-Winters and ridge regression on calendar and seasonal-factor regressors) is being
+                used for all forecasts. This is a fully functional path, not a degraded stub — install
+                the prophet package and the platform will switch back automatically.',
+                'warning', 'Forecasting kernel') }}
+  </div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for group, settings in grouped.items() %}
+      <section class="card mb-5">
+        <header class="card-header">
+          <h2 class="card-title">{{ group|replace('_',' ')|title }}</h2>
+        </header>
+        <div class="card-body">
+          {% for setting in settings %}
+            <div class="field">
+              <label class="label" for="setting_{{ setting.key }}">{{ setting.label }}</label>
+              <input class="input" id="setting_{{ setting.key }}" name="setting_{{ setting.key }}"
+                     value="{{ setting.value or '' }}" {{ 'disabled' if not setting.is_editable }}
+                     type="{{ 'number' if setting.value_type in ['int','float'] else 'text' }}"
+                     {{ 'step=0.001' if setting.value_type == 'float' }}>
+              {% if setting.description %}<p class="hint">{{ setting.description }}</p>{% endif %}
+              <p class="hint"><code>{{ setting.key }}</code> · {{ setting.value_type }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+    <button class="btn btn-primary btn-lg" type="submit">{{ icon('save','icon-sm') }} Save settings</button>
+  </form>
+
+  <aside class="stack gap-5">
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Platform counters</h2></header>
+      <div class="card-body">
+        <dl class="stat-list">
+          {% for key, value in counters.items() %}
+            <div class="stat-row">
+              <dt>{{ key|replace('_',' ')|title }}</dt>
+              <dd>{{ '{:,}'.format(value) }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Recent telemetry</h2></header>
+      <div class="card-body" style="max-height: 460px; overflow-y:auto;">
+        {% for event in events %}
+          <div class="log-line">
+            <span class="text-subtle">{{ event.created_at|datetime_h('%d %b %H:%M:%S') }}</span>
+            <span>{{ badge(event.level|title,
+                           'danger' if event.level in ['error','critical'] else
+                           'warning' if event.level == 'warning' else 'neutral') }}</span>
+            <span>{{ event.component }} — {{ event.message }}</span>
+          </div>
+        {% else %}
+          <p class="text-md text-subtle">No telemetry recorded.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

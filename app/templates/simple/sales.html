@@ -1,0 +1,65 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary with context %}
+
+{% block title %}My sales{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">What you have written down</h1>
+  <p class="s-lead">
+    {{ page.total }} {{ 'entry' if page.total == 1 else 'entries' }} across
+    {{ days_recorded }} {{ simple_language.day_word(days_recorded) }}, adding up to
+    {{ simple_language.kwacha(totals.revenue) }}. The newest is at the top.
+  </p>
+</section>
+
+{% if page.items %}
+  <ul class="s-list">
+    {% for record in page.items %}
+      <li class="s-row">
+        <span class="s-row-main">
+          <span class="s-row-day">{{ simple_language.friendly_date(record.transaction_date) }}</span>
+          <span class="s-row-what">{{ record.category.name if record.category else 'Sales' }}</span>
+        </span>
+        <span class="s-row-amount">{{ simple_language.kwacha(record.revenue) }}</span>
+        <form method="post" action="{{ url_for('simple.delete_sale', record_id=record.id) }}"
+              data-confirm="Remove the sales for {{ simple_language.friendly_date(record.transaction_date) }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="s-remove" type="submit"
+                  aria-label="Remove the sales for {{ simple_language.friendly_date(record.transaction_date) }}">
+            {{ icon('trash-2') }} <span>Remove</span>
+          </button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if page.has_next %}
+    <div class="s-actions">
+      <a class="s-btn s-btn-quiet" href="{{ url_for('simple.sales', page=page.page + 1) }}">
+        {{ icon('chevron-down') }} <span>Show older sales</span>
+      </a>
+    </div>
+  {% endif %}
+  {% if page.has_prev %}
+    <div class="s-actions">
+      <a class="s-btn s-btn-quiet" href="{{ url_for('simple.sales', page=page.page - 1) }}">
+        {{ icon('chevron-up') }} <span>Back to the newest</span>
+      </a>
+    </div>
+  {% endif %}
+{% else %}
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('scroll-text') }} Nothing here yet</h2>
+    <p class="s-body">
+      When you write down a day's sales it will appear on this page, and you
+      can remove it again if you make a mistake.
+    </p>
+  </section>
+{% endif %}
+
+<div class="s-actions">
+  {{ primary(url_for('simple.add_sales'), "Add today's sales", 'plus') }}
+</div>
+{% endblock %}

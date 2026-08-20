@@ -1,0 +1,68 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import primary, secondary, working with context %}
+
+{% block title %}Your file{% endblock %}
+
+{% block content %}
+<section class="s-hero" data-tone="{{ 'good' if dataset.accepted_rows else 'watch' }}">
+  <h1 class="s-headline">
+    {% if dataset.accepted_rows %}
+      {{ icon('check-circle') }} We saved your sales
+    {% else %}
+      Nothing new to save
+    {% endif %}
+  </h1>
+  <p class="s-lead">
+    {% if dataset.accepted_rows %}
+      We read <strong>{{ dataset.original_filename }}</strong> and added
+      {{ '{:,}'.format(dataset.accepted_rows) }}
+      {{ 'line' if dataset.accepted_rows == 1 else 'lines' }} of sales.
+      {% if dataset.period_start and dataset.period_end %}
+        They run from {{ simple_language.friendly_date(dataset.period_start) }}
+        to {{ simple_language.friendly_date(dataset.period_end) }}.
+      {% endif %}
+    {% else %}
+      We read <strong>{{ dataset.original_filename }}</strong>, but there was
+      nothing in it we could add. Have a look at the notes below.
+    {% endif %}
+  </p>
+</section>
+
+{{ working(job) }}
+
+{% if dataset.duplicate_rows or dataset.rejected_rows or dataset.repaired_rows %}
+  <section class="s-card">
+    <h2 class="s-card-title">{{ icon('info') }} A few notes about your file</h2>
+    <ul class="s-notes">
+      {% if dataset.duplicate_rows %}
+        <li>
+          {{ '{:,}'.format(dataset.duplicate_rows) }}
+          {{ 'line was' if dataset.duplicate_rows == 1 else 'lines were' }} already
+          here from before, so we did not add {{ 'it' if dataset.duplicate_rows == 1 else 'them' }} twice.
+        </li>
+      {% endif %}
+      {% if dataset.repaired_rows %}
+        <li>
+          On {{ '{:,}'.format(dataset.repaired_rows) }}
+          {{ 'line' if dataset.repaired_rows == 1 else 'lines' }} something was
+          missing and we worked it out from the other numbers on the same line.
+        </li>
+      {% endif %}
+      {% if dataset.rejected_rows %}
+        <li>
+          {{ '{:,}'.format(dataset.rejected_rows) }}
+          {{ 'line' if dataset.rejected_rows == 1 else 'lines' }} could not be read
+          — usually a missing date. Everything else went in. You can fix those
+          lines and send the file again; we will not add anything twice.
+        </li>
+      {% endif %}
+    </ul>
+  </section>
+{% endif %}
+
+<div class="s-actions">
+  {{ primary(url_for('simple.home'), 'See how my business is doing', 'store') }}
+  {{ secondary(url_for('simple.upload'), 'Send another file', 'upload') }}
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, band_badge, bare_chart, chart_card, meter %}
+
+{% block title %}Assessment detail{% endblock %}
+{% block topbar_title %}Assessment detail{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('viability.index') }}">Viability</a>{{ icon('chevron-right', 'icon-sm') }}
+  <span>{{ assessment.assessed_at|date_h }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('gauge', 'icon-lg text-brand') }} Assessment · {{ assessment.assessed_at|date_h }}</h1>
+    <p class="page-desc">
+      {{ assessment.window_days }}-day window ·
+      {{ '%.0f'|format(assessment.confidence * 100) }}% confidence
+    </p>
+  </div>
+  <div class="page-actions">
+    {{ band_badge(assessment.band) }}
+    <button class="btn btn-sm no-print" type="button" onclick="window.print()">
+      {{ icon('printer', 'icon-sm') }} Print
+    </button>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: 280px minmax(0, 1fr);">
+  <section class="card">
+    <div class="card-body">
+      {{ bare_chart('detail-gauge', charts.gauge, height=220) }}
+      <dl class="stat-list mt-4">
+        <div class="stat-row"><dt>Health</dt><dd>{{ '%.1f'|format(assessment.health_score) }}</dd></div>
+        <div class="stat-row"><dt>Viability</dt><dd>{{ '%.1f'|format(assessment.viability_score) }}</dd></div>
+        <div class="stat-row"><dt>Risk</dt><dd>{{ '%.1f'|format(assessment.risk_score) }}</dd></div>
+        <div class="stat-row"><dt>Financial stability</dt><dd>{{ '%.1f'|format(assessment.financial_stability_score) }}</dd></div>
+        <div class="stat-row"><dt>Growth</dt><dd>{{ '%.1f'|format(assessment.growth_score) }}</dd></div>
+        <div class="stat-row"><dt>Operational</dt><dd>{{ '%.1f'|format(assessment.operational_score) }}</dd></div>
+        <div class="stat-row"><dt>Market</dt><dd>{{ '%.1f'|format(assessment.market_score) }}</dd></div>
+        <div class="stat-row"><dt>Management</dt><dd>{{ '%.1f'|format(assessment.management_score) }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Summary</h2></header>
+    <div class="card-body">
+      <p class="text-md text-muted" style="line-height: var(--leading-relaxed);">{{ assessment.summary }}</p>
+      {% if assessment.metrics %}
+        <h3 class="card-title mt-6 mb-3" style="font-size: var(--text-md);">Underlying metrics</h3>
+        <div class="grid grid-3" style="gap: var(--space-3);">
+          {% for key, value in assessment.metrics.items() %}
+            {% if value is number %}
+              <div class="outcome">
+                <div class="outcome-label">{{ key|replace('_',' ')|title }}</div>
+                <div class="outcome-value" style="font-size: var(--text-lg);">
+                  {{ '{:,.2f}'.format(value) if value|abs < 1000 else '{:,.0f}'.format(value) }}
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{{ chart_card('detail-components', charts.components, 'Scored indicators',
+              'Ordered from weakest to strongest', height=520, size='chart-xl') }}
+
+<section class="card mt-6">
+  <header class="card-header"><h2 class="card-title">Indicator detail</h2></header>
+  <div class="card-body">
+    {% for key, (label, indicators, weight) in dimensions.items() %}
+      {% if grouped.get(key) %}
+        <h3 class="card-title mb-3 mt-6" style="font-size: var(--text-md);">{{ label }}</h3>
+        {% for component in grouped[key] %}
+          <div class="indicator-row">
+            <div>
+              <div class="indicator-name">{{ component.label }}</div>
+              <div class="indicator-explain">{{ component.explanation }}</div>
+            </div>
+            <div>
+              <span class="text-md font-semibold tabular">{{ '%.0f'|format(component.score) }}</span>
+              <span class="text-xs text-subtle">/100</span>
+            </div>
+            <div>{{ meter(component.score) }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+
+{% if assessment.recommendations %}
+<section class="card mt-6">
+  <header class="card-header"><h2 class="card-title">Recommendations</h2></header>
+  <div class="card-body stack gap-4">
+    {% for item in assessment.recommendations %}
+      <article class="recommendation">
+        <span class="recommendation-rank">{{ item.priority }}</span>
+        <div class="grow">
+          <h3 class="text-base font-semibold mb-2">{{ item.action }}</h3>
+          <p class="text-md text-muted mb-2">{{ item.detail }}</p>
+          <p class="text-sm text-subtle">{{ item.evidence }}</p>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

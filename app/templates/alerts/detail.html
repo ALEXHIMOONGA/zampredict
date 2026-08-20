@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, severity_badge, status_badge, callout %}
+
+{% block title %}{{ alert.title }}{% endblock %}
+{% block topbar_title %}Insight{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('alerts.index') }}">Alerts</a>{{ icon('chevron-right', 'icon-sm') }}
+  <span>{{ alert.rule_code }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <div class="row gap-2 wrap mb-2">
+      {{ severity_badge(alert.severity) }}
+      {{ status_badge(alert.status) }}
+      {{ badge(alert.category|replace('_',' ')|title, 'neutral') }}
+      {{ badge('Priority ' ~ alert.priority, 'primary') }}
+    </div>
+    <h1 class="page-title">{{ alert.title }}</h1>
+    <p class="page-desc">Raised {{ alert.created_at|datetime_h }} · rule <code>{{ alert.rule_code }}</code></p>
+  </div>
+  <div class="page-actions">
+    {% for action, label, cls in [('acknowledge','Acknowledge','btn'),
+                                  ('resolve','Resolve','btn btn-success'),
+                                  ('dismiss','Dismiss','btn btn-ghost')] %}
+      <form method="post" action="{{ url_for('alerts.update', alert_id=alert.id, action=action) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="{{ cls }} btn-sm" type="submit">{{ label }}</button>
+      </form>
+    {% endfor %}
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);">
+  <div class="stack gap-5">
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">What we found</h2></header>
+      <div class="card-body">
+        <p class="text-base" style="line-height: var(--leading-relaxed);">{{ alert.message }}</p>
+      </div>
+    </section>
+
+    {% if alert.explanation %}
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">How it was calculated</h2></header>
+      <div class="card-body">
+        <p class="text-md text-muted" style="line-height: var(--leading-relaxed);">{{ alert.explanation }}</p>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if alert.recommendation %}
+    <section class="card" style="border-color: var(--success);">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('target', 'icon-sm text-success') }} Recommended action</h2>
+      </header>
+      <div class="card-body">
+        <p class="text-base" style="line-height: var(--leading-relaxed);">{{ alert.recommendation }}</p>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="stack gap-5">
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Measurement</h2></header>
+      <div class="card-body">
+        <dl class="stat-list">
+          {% if alert.metric_value is not none %}
+            <div class="stat-row"><dt>Observed</dt><dd>{{ '%.2f'|format(alert.metric_value) }}</dd></div>
+          {% endif %}
+          {% if alert.threshold_value is not none %}
+            <div class="stat-row"><dt>Threshold</dt><dd>{{ '%.2f'|format(alert.threshold_value) }}</dd></div>
+          {% endif %}
+          <div class="stat-row"><dt>Severity</dt><dd>{{ alert.severity|title }}</dd></div>
+          <div class="stat-row"><dt>Priority</dt><dd>{{ alert.priority }}/100</dd></div>
+          <div class="stat-row"><dt>Raised</dt><dd>{{ alert.created_at|datetime_h }}</dd></div>
+          {% if alert.acknowledged_at %}
+            <div class="stat-row"><dt>Acknowledged</dt><dd>{{ alert.acknowledged_at|datetime_h }}</dd></div>
+          {% endif %}
+          {% if alert.resolved_at %}
+            <div class="stat-row"><dt>Resolved</dt><dd>{{ alert.resolved_at|datetime_h }}</dd></div>
+          {% endif %}
+          {% if alert.expires_at %}
+            <div class="stat-row"><dt>Expires</dt><dd>{{ alert.expires_at|date_h }}</dd></div>
+          {% endif %}
+        </dl>
+      </div>
+    </section>
+
+    {% if alert.context %}
+    <section class="card">
+      <header class="card-header"><h2 class="card-title">Context</h2></header>
+      <div class="card-body">
+        <dl class="stat-list">
+          {% for key, value in alert.context.items() %}
+            <div class="stat-row">
+              <dt>{{ key|replace('_',' ')|title }}</dt>
+              <dd class="text-sm">
+                {% if value is iterable and value is not string %}{{ value|join(', ') }}{% else %}{{ value }}{% endif %}
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

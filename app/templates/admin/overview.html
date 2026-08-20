@@ -1,0 +1,92 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, empty_state %}
+
+{% block title %}Admin{% endblock %}
+{% block topbar_title %}Admin console{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('shield-check','icon-lg text-brand') }} Admin console</h1>
+    <p class="page-desc">Platform-wide health, adoption and model activity.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-sm" href="{{ url_for('admin.system') }}">{{ icon('server-cog','icon-sm') }} System</a>
+    <a class="btn btn-sm" href="{{ url_for('admin.audit') }}">{{ icon('scroll-text','icon-sm') }} Audit trail</a>
+  </div>
+</header>
+
+<div class="grid grid-4 mb-6 stagger">
+  {% for key, label, icon_name in [
+      ('users','Users','users'), ('businesses','Businesses','building-2'),
+      ('datasets','Datasets','database'), ('model_runs','Model runs','cpu'),
+      ('forecasts','Forecasts','trending-up'), ('assessments','Assessments','gauge'),
+      ('reports','Reports','file-text'), ('open_alerts','Open alerts','bell-ring')] %}
+    <section class="card kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">{{ label }}</span>
+        <span class="kpi-icon">{{ icon(icon_name) }}</span>
+      </div>
+      <div class="kpi-value" data-count="{{ counters[key] }}" data-count-decimals="0">0</div>
+    </section>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('adm-signups', charts.signups, 'Account growth', 'New accounts per month', height=320) }}
+  {{ chart_card('adm-sectors', charts.sectors, 'Businesses by sector', 'Distribution across the platform', height=320) }}
+</div>
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('adm-health', charts.health, 'Health band distribution', 'Scored businesses by band', height=300) }}
+  {{ chart_card('adm-sector-revenue', charts.sector_revenue, 'Revenue by sector', 'Last 180 days', height=300) }}
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('cpu','icon-sm text-brand') }} Model activity</h2>
+    </header>
+    <div class="card-body">
+      <dl class="stat-list">
+        <div class="stat-row"><dt>Total runs</dt><dd>{{ model_summary.total }}</dd></div>
+        {% for algorithm, statuses in model_summary.by_algorithm.items() %}
+          <div class="stat-row">
+            <dt>{{ algorithm|replace('_',' ')|title }}</dt>
+            <dd class="text-sm">
+              {% for status, count in statuses.items() %}
+                {{ badge(status|title ~ ' ' ~ count,
+                         'success' if status == 'succeeded' else 'danger' if status == 'failed' else 'neutral') }}
+              {% endfor %}
+            </dd>
+          </div>
+        {% endfor %}
+        <div class="stat-row"><dt>Stored artefacts</dt><dd>{{ registry.artefacts }}</dd></div>
+        <div class="stat-row"><dt>Registry size</dt><dd>{{ registry.bytes|file_size }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('activity','icon-sm text-brand') }} Recent system events</h2>
+    </header>
+    <div class="card-body">
+      {% if recent_events %}
+        <div class="stack gap-2">
+          {% for event in recent_events %}
+            <div class="log-line">
+              <span class="text-subtle">{{ event.created_at|datetime_h('%d %b %H:%M') }}</span>
+              <span>{{ badge(event.level|title,
+                             'danger' if event.level in ['error','critical'] else 'warning' if event.level == 'warning' else 'neutral') }}</span>
+              <span class="truncate">{{ event.component }} — {{ event.message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-md text-subtle">No system events recorded.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

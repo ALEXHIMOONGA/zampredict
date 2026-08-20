@@ -1,0 +1,134 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge %}
+
+{% block title %}Check your phone{% endblock %}
+{% block topbar_title %}Your payment{% endblock %}
+{% block topbar_sub %}{{ payment.network_enum.label }} · {{ payment.phone_number|msisdn }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset_url('css/billing.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wait-shell" data-payment
+     data-poll-url="{{ url_for('billing.payment_poll', public_id=payment.public_id) }}"
+     data-poll-interval="3000"
+     data-status="{{ state.status }}"
+     data-seconds="{{ state.seconds_remaining }}">
+
+  <section class="card wait-card">
+    <div class="wait-icon {{ 'wait-pulse' if not state.terminal }}" data-pay-icon
+         data-tone="{{ 'success' if state.successful else ('danger' if state.terminal else 'brand') }}">
+      {% if state.successful %}
+        {{ icon('check-circle') }}
+      {% elif state.terminal %}
+        {{ icon('alert-triangle') }}
+      {% else %}
+        {{ icon('wallet') }}
+      {% endif %}
+    </div>
+
+    <h1 class="wait-headline" data-pay-headline>
+      {% if state.successful %}
+        You are on Pro
+      {% elif state.terminal %}
+        The payment did not go through
+      {% else %}
+        Enter your Mobile Money PIN on your phone
+      {% endif %}
+    </h1>
+
+    <p class="wait-lede" data-pay-message>{{ state.message }}</p>
+
+    <div class="wait-amount">K{{ '{:,.0f}'.format(payment.amount) }}</div>
+    <p class="text-md text-subtle mt-2">
+      {{ payment.network_enum.label }} · {{ payment.phone_number|msisdn }} ·
+      {{ 'One year of Pro' if payment.billing_cycle == 'annual' else 'One month of Pro' }}
+    </p>
+
+    <!-- Waiting -->
+    <div data-pay-when="waiting" {% if state.terminal %}hidden{% endif %}>
+      <div class="wait-meta">
+        <span class="wait-countdown">
+          <span class="spinner" aria-hidden="true"></span>
+          Waiting for you — <strong data-pay-countdown>{{ state.seconds_remaining }}</strong> seconds left
+        </span>
+        <span>{{ icon('refresh-cw', 'icon-sm') }} Checking every few seconds</span>
+      </div>
+
+      <div class="wait-steps">
+        <div class="wait-step is-done" data-pay-step="1">
+          We sent the request to {{ payment.phone_number|msisdn }}.
+        </div>
+        <div class="wait-step is-current" data-pay-step="2">
+          <strong>Open the prompt on your phone and type your Mobile Money PIN.</strong>
+          If you do not see it, dial your usual mobile money menu and approve the pending request.
+        </div>
+        <div class="wait-step" data-pay-step="3">
+          This page turns green by itself. Do not close it.
+        </div>
+      </div>
+    </div>
+
+    <!-- Paid -->
+    <div data-pay-when="success" {% if not state.successful %}hidden{% endif %}>
+      <div class="wait-meta">
+        <span>{{ icon('check-circle', 'icon-sm text-success') }} Payment confirmed</span>
+        {% if payment.financial_transaction_id %}
+          <span>Reference {{ payment.financial_transaction_id }}</span>
+        {% endif %}
+      </div>
+      <div class="stack gap-3 mt-6">
+        <a class="btn btn-primary btn-xl btn-block" href="{{ url_for('dashboard.overview') }}">
+          {{ icon('layout-dashboard', 'icon-sm') }} Open your dashboard
+        </a>
+        <a class="btn btn-block" href="{{ url_for('billing.history') }}">
+          {{ icon('receipt', 'icon-sm') }} See your payment history
+        </a>
+      </div>
+    </div>
+
+    <!-- Failed -->
+    <div data-pay-when="failed" {% if not (state.terminal and not state.successful) %}hidden{% endif %}>
+      <div class="wait-meta">
+        <span>{{ icon('info', 'icon-sm') }} No money has left your wallet</span>
+      </div>
+      <div class="stack gap-3 mt-6">
+        <a class="btn btn-primary btn-xl btn-block" href="{{ url_for('billing.checkout') }}">
+          {{ icon('refresh-cw', 'icon-sm') }} Try the payment again
+        </a>
+        <a class="btn btn-block" href="{{ url_for('billing.pricing') }}">
+          {{ icon('arrow-left', 'icon-sm') }} Back to plans
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="card mt-6">
+    <div class="card-body">
+      <div class="row-between gap-4 wrap">
+        <div>
+          <div class="text-md font-semibold">Nothing happening on your phone?</div>
+          <p class="text-md text-muted" style="max-width: 46ch;">
+            Make sure the phone is switched on and has network. If the prompt never arrives, wait
+            for this request to expire and try again — you are not charged for a request you
+            never approve.
+          </p>
+        </div>
+        <button class="btn" type="button" data-pay-check>
+          {{ icon('refresh-cw', 'icon-sm') }} Check now
+        </button>
+      </div>
+    </div>
+    <footer class="card-footer">
+      Started {{ payment.created_at|time_ago }} ·
+      Reference {{ payment.deposit_id[:8]|upper }}
+      {% if payment.is_simulated %} · {{ badge('Demonstration payment', 'neutral') }}{% endif %}
+    </footer>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/pages/payment.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}

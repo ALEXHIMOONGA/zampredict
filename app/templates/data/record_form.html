@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, callout %}
+
+{% block title %}Add a record{% endblock %}
+{% block topbar_title %}Add a sales record{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('data.index') }}">Data</a>{{ icon('chevron-right', 'icon-sm') }}
+  <span>Add record</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('plus', 'icon-lg text-brand') }} Add a sales record</h1>
+    <p class="page-desc">
+      Capture a single day of trading for one product line. Anything you leave blank that can be
+      derived — revenue, quantity, unit price or cost of goods — will be calculated for you.
+    </p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);">
+  <section class="card">
+    <div class="card-body">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.transaction_date) }}
+          {{ field(form.channel) }}
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.category_id) }}
+          {{ field(form.new_category, placeholder='e.g. Cooking oil') }}
+        </div>
+        <div class="grid grid-3" style="gap: var(--space-4);">
+          {{ field(form.quantity, placeholder='42') }}
+          {{ field(form.unit_price, placeholder='245.00') }}
+          {{ field(form.revenue, placeholder='10290.00') }}
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.cost_of_goods, placeholder='7560.00') }}
+          {{ field(form.customer_count, placeholder='18') }}
+        </div>
+        {{ field(form.notes, placeholder='Optional note, e.g. Ncwala weekend') }}
+        <div class="row gap-3">
+          {{ form.submit(class="btn btn-primary btn-lg") }}
+          <a class="btn btn-lg" href="{{ url_for('data.index') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <aside class="stack gap-4">
+    {{ callout('Entering records daily keeps the forecast sharp. If you have a backlog, importing a
+                spreadsheet is far faster than typing rows one at a time.', 'info', 'Tip') }}
+    <div class="card">
+      <div class="card-body">
+        <h3 class="card-title mb-3">{{ icon('upload', 'icon-sm text-brand') }} Have a spreadsheet?</h3>
+        <p class="text-md text-muted mb-4">
+          Bulk import handles thousands of rows, matches your column names automatically and flags
+          anything that looks wrong before it is saved.
+        </p>
+        <a class="btn btn-primary btn-block" href="{{ url_for('data.import_wizard') }}">
+          {{ icon('upload', 'icon-sm') }} Go to import
+        </a>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

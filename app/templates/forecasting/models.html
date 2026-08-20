@@ -1,0 +1,97 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, empty_state, callout %}
+
+{% block title %}Model registry{% endblock %}
+{% block topbar_title %}Model registry{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('cpu', 'icon-lg text-brand') }} Model registry</h1>
+    <p class="page-desc">
+      Every training run for this business, with its hyperparameters, cross-validated metrics and
+      the artefact it produced. Superseded versions are retained so results stay reproducible.
+    </p>
+  </div>
+</header>
+
+<div class="grid grid-4 mb-6">
+  {% for purpose, label in [('demand_forecast','Demand'), ('revenue_forecast','Revenue'),
+                            ('viability','Viability'), ('anomaly','Anomaly')] %}
+    {% set run = active.get(purpose) %}
+    <section class="card">
+      <div class="card-body">
+        <div class="row-between mb-3">
+          <span class="uppercase">{{ label }}</span>
+          {% if run %}{{ status_badge(run.status) }}{% else %}{{ badge('None', 'neutral') }}{% endif %}
+        </div>
+        {% if run %}
+          <div class="text-xl font-bold">v{{ run.version }}</div>
+          <div class="text-xs text-subtle mb-3">{{ run.algorithm|replace('_',' ')|title }}</div>
+          {% set metric = run.headline_metric %}
+          {% if metric %}
+            <div class="text-md">
+              <span class="text-subtle">{{ metric[0]|upper }}</span>
+              <strong class="tabular">{{ '%.3f'|format(metric[1]) }}</strong>
+            </div>
+          {% endif %}
+          <div class="text-xs text-subtle mt-2">Trained {{ run.finished_at|time_ago }}</div>
+        {% else %}
+          <p class="text-sm text-subtle">Not trained yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+
+{% if not kernels.prophet_installed %}
+  <div class="mb-6">
+    {{ callout('Prophet is not installed on this host, so the statistical kernel (STL + Holt-Winters
+                + ridge regression on calendar and seasonal-factor regressors) is being used. Forecasts
+                remain fully functional; install prophet to switch kernels automatically.',
+                'info', 'Forecasting kernel') }}
+  </div>
+{% endif %}
+
+<section class="card">
+  <header class="card-header">
+    <h3 class="card-title">Training history</h3>
+    <span class="text-sm text-subtle">{{ runs|length }} run(s)</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Run</th><th>Purpose</th><th>Algorithm</th><th>Status</th><th class="num">Rows</th>
+            <th class="num">Duration</th><th>Headline metric</th><th>Finished</th></tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+          <tr>
+            <td class="strong">v{{ run.version }}</td>
+            <td>{{ run.purpose|replace('_',' ')|title }}</td>
+            <td>{{ badge(run.algorithm|replace('_',' ')|title, 'neutral') }}</td>
+            <td>
+              {{ status_badge(run.status) }}
+              {% if run.is_active %}{{ badge('Active', 'primary', dot=true) }}{% endif %}
+            </td>
+            <td class="num">{{ '{:,}'.format(run.training_rows) }}</td>
+            <td class="num">{{ run.duration_seconds|duration }}</td>
+            <td>
+              {% set metric = run.headline_metric %}
+              {% if metric %}<span class="tabular">{{ metric[0]|upper }} {{ '%.3f'|format(metric[1]) }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ run.finished_at|time_ago if run.finished_at else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8">
+            {{ empty_state('No training runs yet',
+                           'Train a model from the forecasting workbench to populate the registry.',
+                           'cpu', url_for('forecasting.index'), 'Open workbench') }}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

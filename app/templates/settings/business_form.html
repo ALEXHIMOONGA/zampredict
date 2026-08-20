@@ -1,0 +1,103 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, field, callout %}
+
+{% block title %}{{ 'Edit business' if mode == 'edit' else 'New business' }}{% endblock %}
+{% block topbar_title %}{{ 'Edit business' if mode == 'edit' else 'New business' }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('settings.businesses') }}">Businesses</a>{{ icon('chevron-right','icon-sm') }}
+  <span>{{ business.display_name if business else 'New' }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">
+      {{ icon('building-2','icon-lg text-brand') }}
+      {{ business.display_name if business else 'Add a business' }}
+    </h1>
+    <p class="page-desc">
+      Sector and province determine which seasonal events apply to forecasts, and the operating
+      baseline drives margin, profit and cash-runway figures.
+    </p>
+  </div>
+</header>
+
+<div class="grid" style="grid-template-columns: minmax(0,1.4fr) minmax(0,1fr);">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <section class="card mb-5">
+      <header class="card-header"><h2 class="card-title">Identity</h2></header>
+      <div class="card-body">
+        {{ field(form.name) }}
+        {{ field(form.trading_name) }}
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.sector_id) }}
+          {{ field(form.region_id) }}
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.city) }}
+          {{ field(form.registration_number) }}
+        </div>
+        {{ field(form.address) }}
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.phone) }}
+          {{ field(form.website, placeholder='https://example.co.zm') }}
+        </div>
+        {{ field(form.description) }}
+      </div>
+    </section>
+
+    <section class="card mb-5">
+      <header class="card-header"><h2 class="card-title">Operating baseline</h2></header>
+      <div class="card-body">
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.founded_on) }}
+          {{ field(form.employee_count) }}
+        </div>
+        <div class="grid grid-3" style="gap: var(--space-4);">
+          {{ field(form.monthly_operating_cost) }}
+          {{ field(form.opening_cash_balance) }}
+          {{ field(form.target_gross_margin) }}
+        </div>
+      </div>
+    </section>
+
+    <div class="row gap-3">
+      {{ form.submit(class="btn btn-primary btn-lg") }}
+      <a class="btn btn-lg" href="{{ url_for('settings.businesses') }}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="stack gap-4">
+    {{ callout('Sector sets the expected margin, inventory turnover and seasonality strength used as
+                benchmarks. Province decides which ceremonies and regional economic cycles are applied
+                to your forecasts.', 'info', 'Why these two matter most') }}
+
+    {% if business %}
+      <section class="card" style="border-color: var(--danger);">
+        <header class="card-header">
+          <h2 class="card-title text-danger">{{ icon('alert-triangle','icon-sm') }} Danger zone</h2>
+        </header>
+        <div class="card-body">
+          <p class="text-md text-muted mb-4">
+            Deleting this business permanently removes every record, forecast, assessment, alert,
+            scenario and report attached to it. This cannot be undone.
+          </p>
+          <form method="post" action="{{ url_for('settings.delete_business', business_id=business.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+              <label class="label" for="confirm">Type <strong>{{ business.name }}</strong> to confirm</label>
+              <input class="input" id="confirm" name="confirm" autocomplete="off" placeholder="{{ business.name }}">
+            </div>
+            <button class="btn btn-danger btn-block" type="submit">
+              {{ icon('trash-2','icon-sm') }} Delete this business
+            </button>
+          </form>
+        </div>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

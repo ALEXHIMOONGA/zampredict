@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F8FA;padding:32px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:12px;border:1px solid #E8EBF0;overflow:hidden;">
+        <tr><td style="background:#1B4DFF;padding:20px 28px;">
+          <span style="color:#FFFFFF;font-size:16px;font-weight:700;letter-spacing:-0.02em;">ZamPredict</span>
+          <span style="color:rgba(255,255,255,0.72);font-size:12px;margin-left:8px;">Predictive analytics for Zambian SMEs</span>
+        </td></tr>
+        <tr><td style="padding:32px 28px;color:#1E293B;font-size:15px;line-height:1.6;">
+          {% block body %}{% endblock %}
+        </td></tr>
+        <tr><td style="padding:20px 28px;background:#F7F8FA;border-top:1px solid #E8EBF0;color:#64748B;font-size:12px;line-height:1.5;">
+          You are receiving this because an account exists for this address on ZamPredict.<br>
+          If you did not expect it, no action is needed &mdash; simply ignore this message.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

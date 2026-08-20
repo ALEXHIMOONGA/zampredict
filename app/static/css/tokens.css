@@ -1,0 +1,235 @@
+/* ==========================================================================
+   ZamPredict design tokens
+   The single source of truth for colour, type, space, radius and elevation.
+   Nothing below this file hard-codes a hex value or a pixel spacing.
+   ========================================================================== */
+
+:root {
+  /* --- Brand ------------------------------------------------------------ */
+  --brand-50:  #EEF3FF;
+  --brand-100: #DCE5FF;
+  --brand-200: #BACAFF;
+  --brand-300: #8FA8FF;
+  --brand-400: #5B7DFF;
+  --brand-500: #1B4DFF;
+  --brand-600: #143CD6;
+  --brand-700: #0F2FAB;
+  --brand-800: #0B2382;
+  --brand-900: #081A61;
+
+  --emerald-50:  #ECFDF5;
+  --emerald-100: #D1FAE5;
+  --emerald-300: #6EE7B7;
+  --emerald-500: #0E9F6E;
+  --emerald-600: #057A55;
+  --emerald-700: #046C4E;
+
+  --amber-50:  #FFFBEB;
+  --amber-100: #FEF3C7;
+  --amber-400: #F5B32E;
+  --amber-500: #E3A008;
+  --amber-600: #C27803;
+
+  --red-50:  #FEF2F2;
+  --red-100: #FEE2E2;
+  --red-400: #F87171;
+  --red-500: #DC2626;
+  --red-600: #B91C1C;
+
+  --teal-500: #0694A2;
+  --violet-500: #7E3AF2;
+  --pink-500: #D61F69;
+
+  /* --- Neutrals ---------------------------------------------------------- */
+  --slate-25:  #FCFDFE;
+  --slate-50:  #F7F8FA;
+  --slate-100: #F1F3F7;
+  --slate-150: #E8EBF0;
+  --slate-200: #DFE3EA;
+  --slate-300: #CBD2DD;
+  --slate-400: #98A2B3;
+  --slate-500: #667085;
+  --slate-600: #475467;
+  --slate-700: #344054;
+  --slate-800: #1D2939;
+  --slate-900: #101828;
+
+  /* --- Semantic ----------------------------------------------------------- */
+  --bg-app:        var(--slate-50);
+  --bg-surface:    #FFFFFF;
+  --bg-raised:     #FFFFFF;
+  --bg-sunken:     var(--slate-100);
+  --bg-inverse:    var(--slate-900);
+  --bg-subtle:     var(--slate-50);
+
+  --text-primary:   var(--slate-900);
+  --text-secondary: var(--slate-600);
+  --text-tertiary:  var(--slate-500);
+  --text-disabled:  var(--slate-400);
+  --text-inverse:   #FFFFFF;
+  --text-brand:     var(--brand-600);
+
+  --border-subtle: var(--slate-150);
+  --border-default: var(--slate-200);
+  --border-strong: var(--slate-300);
+  --border-brand:  var(--brand-300);
+
+  --accent:         var(--brand-500);
+  --accent-hover:   var(--brand-600);
+  --accent-active:  var(--brand-700);
+  --accent-subtle:  var(--brand-50);
+  --accent-ring:    rgba(27, 77, 255, 0.18);
+
+  --success:        var(--emerald-500);
+  --success-subtle: var(--emerald-50);
+  --warning:        var(--amber-500);
+  --warning-subtle: var(--amber-50);
+  --danger:         var(--red-500);
+  --danger-subtle:  var(--red-50);
+  --info:           var(--teal-500);
+  --info-subtle:    #ECFEFF;
+
+  /* --- Typography ---------------------------------------------------------- */
+  --font-sans: "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI",
+               "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-display: var(--font-sans);
+
+  --text-2xs: 0.6875rem;  /* 11 */
+  --text-xs:  0.75rem;    /* 12 */
+  --text-sm:  0.8125rem;  /* 13 */
+  --text-md:  0.875rem;   /* 14 */
+  --text-base:0.9375rem;  /* 15 */
+  --text-lg:  1.0625rem;  /* 17 */
+  --text-xl:  1.25rem;    /* 20 */
+  --text-2xl: 1.5rem;     /* 24 */
+  --text-3xl: 1.875rem;   /* 30 */
+  --text-4xl: 2.25rem;    /* 36 */
+  --text-5xl: 3rem;       /* 48 */
+  --text-6xl: 3.75rem;    /* 60 */
+
+  --leading-tight: 1.18;
+  --leading-snug: 1.34;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.018em;
+  --tracking-snug: -0.011em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-caps: 0.075em;
+
+  /* --- Spacing (4px base) --------------------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+
+  /* --- Radius ---------------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-full: 999px;
+
+  /* --- Elevation ------------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03);
+  --shadow-xl: 0 20px 24px -4px rgba(16, 24, 40, 0.10), 0 8px 8px -4px rgba(16, 24, 40, 0.04);
+  --shadow-2xl: 0 32px 64px -12px rgba(16, 24, 40, 0.16);
+  --shadow-focus: 0 0 0 4px var(--accent-ring);
+  --shadow-inner: inset 0 1px 2px rgba(16, 24, 40, 0.06);
+
+  /* --- Motion ---------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-normal: 220ms;
+  --duration-slow: 380ms;
+  --duration-slower: 620ms;
+
+  /* --- Layout ------------------------------------------------------------------ */
+  --sidebar-width: 260px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 62px;
+  --content-max: 1520px;
+  --prose-max: 68ch;
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-drawer: 400;
+  --z-modal: 600;
+  --z-toast: 800;
+  --z-tooltip: 900;
+}
+
+/* --- Dark theme ---------------------------------------------------------------- */
+[data-theme="dark"] {
+  --bg-app:      #0B111E;
+  --bg-surface:  #121A2A;
+  --bg-raised:   #162033;
+  --bg-sunken:   #0E1524;
+  --bg-subtle:   #162033;
+  --bg-inverse:  #F7F8FA;
+
+  --text-primary:   #E9EDF5;
+  --text-secondary: #A5B0C4;
+  --text-tertiary:  #7C8798;
+  --text-disabled:  #5A6478;
+  --text-inverse:   #101828;
+  --text-brand:     #8FA8FF;
+
+  --border-subtle:  #1E2941;
+  --border-default: #26324D;
+  --border-strong:  #33415F;
+  --border-brand:   #2C4CA8;
+
+  --accent:        #4B72FF;
+  --accent-hover:  #6488FF;
+  --accent-active: #8FA8FF;
+  --accent-subtle: rgba(75, 114, 255, 0.14);
+  --accent-ring:   rgba(75, 114, 255, 0.28);
+
+  --success-subtle: rgba(14, 159, 110, 0.15);
+  --warning-subtle: rgba(227, 160, 8, 0.15);
+  --danger-subtle:  rgba(220, 38, 38, 0.15);
+  --info-subtle:    rgba(6, 148, 162, 0.15);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 20px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 32px rgba(0, 0, 0, 0.55);
+  --shadow-2xl: 0 32px 64px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+  }
+}

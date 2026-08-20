@@ -1,0 +1,35 @@
+{% extends "layouts/auth.html" %}
+{% from "partials/macros.html" import field, checkbox_field, icon %}
+
+{% block title %}Create your account{% endblock %}
+
+{% block auth_quote %}
+  From a spreadsheet to a defensible forecast in under five minutes — with the Zambian
+  trading calendar already built in.
+{% endblock %}
+
+{% block auth_content %}
+<h1 class="text-3xl font-bold mb-2">Create your account</h1>
+<p class="text-muted mb-8">Set up your workspace, then add your first business.</p>
+
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+
+  {{ field(form.full_name, placeholder='Chanda Mwale', icon_name='user') }}
+  {{ field(form.email, placeholder='you@business.co.zm', icon_name='mail') }}
+  {{ field(form.phone, placeholder='+260 97 000 0000', icon_name='mail') }}
+
+  <div class="grid grid-2" style="gap: var(--space-4);">
+    {{ field(form.password) }}
+    {{ field(form.confirm) }}
+  </div>
+
+  {{ checkbox_field(form.accept_terms) }}
+
+  {{ form.submit(class="btn btn-primary btn-lg btn-block") }}
+</form>
+
+<p class="text-md text-muted mt-6" style="text-align:center;">
+  Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+</p>
+{% endblock %}

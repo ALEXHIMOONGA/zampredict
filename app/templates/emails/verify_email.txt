@@ -1,0 +1,12 @@
+Confirm your email address
+
+Hello {{ user.full_name.split()[0] }},
+
+Please confirm this address so we can send you password resets and the insights
+you have opted into.
+
+{{ link }}
+
+If you did not create a ZamPredict account, ignore this message.
+
+-- ZamPredict

@@ -1,0 +1,122 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, callout, meter, empty_state %}
+
+{% block title %}Benchmarking{% endblock %}
+{% block topbar_title %}Comparative analytics{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('users', 'icon-lg text-brand') }} Comparative analytics</h1>
+    <p class="page-desc">
+      How {{ active_business.display_name }} compares with other {{ position.sector|lower }} businesses
+      on the platform, and how sectors and provinces are performing overall.
+    </p>
+  </div>
+  <div class="page-actions">
+    <div class="segmented no-print" role="group" aria-label="Window">
+      {% for choice in window_choices %}
+        <a href="{{ url_for('analytics.benchmark', window=choice) }}" class="{{ 'is-active' if choice == window }}">{{ choice }}d</a>
+      {% endfor %}
+    </div>
+  </div>
+</header>
+
+{% if not position.has_cohort %}
+  <div class="mb-6">
+    {{ callout(position.note, 'info', 'Peer cohort not yet available') }}
+  </div>
+{% else %}
+  <div class="grid grid-4 mb-6">
+    {% for key, label, is_pct in [('revenue','Revenue',false),
+                                  ('average_daily_revenue','Daily revenue',false),
+                                  ('gross_margin','Gross margin',true)] %}
+      {% set block = position[key] %}
+      <section class="card">
+        <div class="card-body">
+          <div class="uppercase mb-2">{{ label }}</div>
+          <div class="text-2xl font-bold tabular">
+            {% if is_pct %}{{ '%.1f'|format(block.own * 100) }}%{% else %}{{ block.own|compact_money }}{% endif %}
+          </div>
+          <div class="text-sm text-subtle mb-3">
+            Sector median
+            {% if is_pct %}{{ '%.1f'|format(block.median * 100) }}%{% else %}{{ block.median|compact_money }}{% endif %}
+          </div>
+          {{ meter(block.percentile, 'success' if block.percentile >= 50 else 'warning') }}
+          <div class="text-xs text-subtle mt-2">{{ '%.0f'|format(block.percentile) }}th percentile</div>
+        </div>
+      </section>
+    {% endfor %}
+    {% if position.health %}
+      <section class="card">
+        <div class="card-body">
+          <div class="uppercase mb-2">Business health</div>
+          <div class="text-2xl font-bold tabular">{{ '%.0f'|format(position.health.own) }}</div>
+          <div class="text-sm text-subtle mb-3">Sector median {{ '%.0f'|format(position.health.median) }}</div>
+          {{ meter(position.health.percentile, 'success' if position.health.percentile >= 50 else 'warning') }}
+          <div class="text-xs text-subtle mt-2">
+            {{ '%.0f'|format(position.health.percentile) }}th percentile of {{ position.health.cohort_size }}
+          </div>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('bm-peers', charts.peers, 'You against the cohort',
+                'Your figures beside the sector median and the sector best', height=340) }}
+  {{ chart_card('bm-radar', charts.radar, 'Dimension profile',
+                'Scored dimensions against the sector average', height=340) }}
+</div>
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('bm-sectors', charts.sectors, 'Revenue by sector',
+                'Platform-wide trading value in the selected window', height=320) }}
+  {{ chart_card('bm-regions', charts.regions, 'Revenue by province',
+                'Platform-wide trading value in the selected window', height=320) }}
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Sector performance</h2></header>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Sector</th><th class="num">Businesses</th><th class="num">Revenue</th>
+                   <th class="num">Margin</th><th class="num">Avg health</th></tr></thead>
+        <tbody>
+          {% for row in sectors %}
+            <tr class="{{ 'is-selected' if row.sector == active_business.sector.name }}">
+              <td class="strong">{{ row.sector }}</td>
+              <td class="num">{{ row.businesses }}</td>
+              <td class="num">{{ row.revenue|money(0) }}</td>
+              <td class="num">{{ '%.1f'|format(row.gross_margin) }}%</td>
+              <td class="num">{{ '%.0f'|format(row.average_health) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h2 class="card-title">Provincial performance</h2></header>
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Province</th><th class="num">Businesses</th><th class="num">Revenue</th>
+                   <th class="num">Avg health</th></tr></thead>
+        <tbody>
+          {% for row in regions %}
+            <tr class="{{ 'is-selected' if row.region == active_business.region.name }}">
+              <td class="strong">{{ row.region }}</td>
+              <td class="num">{{ row.businesses }}</td>
+              <td class="num">{{ row.revenue|money(0) }}</td>
+              <td class="num">{{ '%.0f'|format(row.average_health) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

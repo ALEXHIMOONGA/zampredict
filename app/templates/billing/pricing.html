@@ -1,0 +1,176 @@
+{% extends "layouts/app.html" if current_user.is_authenticated else "layouts/public.html" %}
+{% from "partials/macros.html" import icon, badge, callout %}
+
+{% block title %}Pricing{% endblock %}
+{% block topbar_title %}Plans and pricing{% endblock %}
+{% block meta_description %}
+ZamPredict pricing for Zambian SMEs. Free forever, or Pro at K{{ '%.0f'|format(pro_plan.monthly_price) }} a month —
+paid with MTN Mobile Money, Airtel Money or Zamtel Kwacha.
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ asset_url('css/billing.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="{{ 'section-tight' if not current_user.is_authenticated }}">
+<div class="container">
+
+  <div class="section-head section-head-center">
+    <span class="eyebrow">{{ icon('wallet', 'icon-sm') }} Pay with mobile money</span>
+    <h1 class="section-title">One price. Everything the platform can do.</h1>
+    <p class="section-lede">
+      Start with {{ trial_days }} days of Pro at no cost — no card, no phone number. After that,
+      stay free forever or pay K{{ '%.0f'|format(pro_plan.monthly_price) }} a month from
+      MTN, Airtel or Zamtel.
+    </p>
+  </div>
+
+  <div class="plan-grid mb-8">
+    <!-- Free -->
+    <section class="plan-card">
+      <div>
+        <div class="plan-name">{{ free_plan.name }}</div>
+        <p class="plan-tagline">{{ free_plan.tagline }}</p>
+      </div>
+      <div>
+        <div class="plan-price">K0 <small>forever</small></div>
+        <p class="plan-price-note">No payment details, no expiry date.</p>
+      </div>
+      <ul class="plan-list">
+        {% for highlight in free_plan.highlights %}
+          <li>{{ icon('check', 'icon-sm') }}<span>{{ highlight }}</span></li>
+        {% endfor %}
+      </ul>
+      {% if current_user.is_authenticated %}
+        <a class="btn btn-lg btn-block" href="{{ url_for('dashboard.overview') }}">
+          Go to your dashboard
+        </a>
+      {% else %}
+        <a class="btn btn-lg btn-block" href="{{ url_for('auth.register') }}">
+          Create a free account
+        </a>
+      {% endif %}
+    </section>
+
+    <!-- Pro -->
+    <section class="plan-card is-featured">
+      <span class="plan-flag">Most popular</span>
+      <div>
+        <div class="plan-name">{{ pro_plan.name }}</div>
+        <p class="plan-tagline">{{ pro_plan.tagline }}</p>
+      </div>
+      <div>
+        <div class="plan-price">
+          K{{ '{:,.0f}'.format(pro_plan.monthly_price) }} <small>per month</small>
+        </div>
+        <p class="plan-price-note">
+          Or K{{ '{:,.0f}'.format(pro_plan.annual_price) }} for a year —
+          that is {{ annual_months_free }} months free,
+          saving K{{ '{:,.0f}'.format(annual_saving) }}.
+        </p>
+      </div>
+      <ul class="plan-list">
+        {% for highlight in pro_plan.highlights %}
+          <li>{{ icon('check', 'icon-sm') }}<span>{{ highlight }}</span></li>
+        {% endfor %}
+      </ul>
+      {% if current_user.is_authenticated %}
+        {% if entitlements.tier.value == 'pro' and not entitlements.on_trial %}
+          <a class="btn btn-lg btn-block" href="{{ url_for('billing.history') }}">
+            {{ icon('check-circle', 'icon-sm') }} You are on Pro
+          </a>
+        {% else %}
+          <a class="btn btn-primary btn-lg btn-block" href="{{ url_for('billing.checkout') }}">
+            {{ icon('wallet', 'icon-sm') }} Upgrade with mobile money
+          </a>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-primary btn-lg btn-block" href="{{ url_for('auth.register') }}">
+          Start your {{ trial_days }}-day free trial
+        </a>
+      {% endif %}
+      <p class="text-sm text-subtle text-center">
+        Cancel whenever you like. You keep what you have paid for.
+      </p>
+    </section>
+  </div>
+
+  <div class="row gap-4 wrap mb-8" style="justify-content: center;">
+    <span class="chip">{{ icon('wallet', 'icon-sm') }} MTN Mobile Money</span>
+    <span class="chip">{{ icon('coins', 'icon-sm') }} Airtel Money</span>
+    <span class="chip">{{ icon('banknote', 'icon-sm') }} Zamtel Kwacha</span>
+    <span class="chip">{{ icon('shield-check', 'icon-sm') }} Approved with your own PIN</span>
+  </div>
+
+  <section class="card mb-8">
+    <header class="card-header">
+      <div>
+        <h2 class="card-title">{{ icon('table', 'icon-sm text-brand') }} What you get on each plan</h2>
+        <p class="card-subtitle">Everything, line by line — nothing hidden in the small print.</p>
+      </div>
+    </header>
+    <div class="table-wrap">
+      <table class="table compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="mark">Free</th>
+            <th class="mark">Pro</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="strong">{{ row.label }}</td>
+              {% for value in [row.free, row.pro] %}
+                <td class="mark">
+                  {% if value is sameas true %}
+                    {{ icon('check-circle', 'icon-sm icon-yes') }}
+                    <span class="sr-only">Included</span>
+                  {% elif value is sameas false %}
+                    {{ icon('minus', 'icon-sm icon-no') }}
+                    <span class="sr-only">Not included</span>
+                  {% else %}
+                    {{ value }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="card-footer">
+      Prices are in Zambian Kwacha and include everything. There is no setup fee and no charge
+      for support.
+    </footer>
+  </section>
+
+  <div class="container-narrow">
+    <div class="section-head section-head-center">
+      <h2 class="section-title" style="font-size: var(--text-2xl);">Questions people ask first</h2>
+    </div>
+    <div class="card mb-8">
+      <div class="card-body">
+        {% for faq in faqs %}
+          <div class="accordion-item">
+            <button class="accordion-trigger" type="button">
+              {{ faq.question }}
+              {{ icon('chevron-down') }}
+            </button>
+            <div class="accordion-panel">
+              <div class="accordion-content">{{ faq.answer }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {{ callout('Your records are never held hostage. If you stop paying, everything you entered
+                stays in your account and the free plan keeps working.', 'info', 'No lock-in') }}
+  </div>
+
+</div>
+</div>
+{% endblock %}

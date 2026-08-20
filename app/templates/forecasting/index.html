@@ -1,0 +1,311 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, chart_card, callout, empty_state, meter %}
+
+{% block title %}Forecasting{% endblock %}
+{% block topbar_title %}Forecasting workbench{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('trending-up', 'icon-lg text-brand') }} Forecasting workbench</h1>
+    <p class="page-desc">
+      Project demand and revenue with the Zambian seasonal factor catalogue applied to
+      {{ active_business.region.name }} Province and the {{ active_business.sector.name|lower }} sector.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-sm" href="{{ url_for('forecasting.anomalies') }}">
+      {{ icon('alert-triangle', 'icon-sm') }} Anomalies
+    </a>
+    <a class="btn btn-sm" href="{{ url_for('forecasting.models') }}">
+      {{ icon('cpu', 'icon-sm') }} Model registry
+    </a>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: 340px minmax(0, 1fr);">
+  <aside class="stack gap-4">
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('play', 'icon-sm text-brand') }} Run a forecast</h2>
+      </header>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('forecasting.run') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="field">
+            <label class="label" for="target">What to forecast</label>
+            <select class="select" id="target" name="target">
+              <option value="revenue">Revenue</option>
+              <option value="quantity">Units sold</option>
+              <option value="customers">Customer visits</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="horizon">Horizon</label>
+            <select class="select" id="horizon" name="horizon">
+              {% for choice in horizon_choices %}
+                <option value="{{ choice }}" {{ 'selected' if choice == horizon }}>{{ choice }} days</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="confidence">Confidence interval</label>
+            <select class="select" id="confidence" name="confidence">
+              {% for choice in confidence_choices %}
+                <option value="{{ choice }}" {{ 'selected' if choice == 0.90 }}>{{ '%.0f'|format(choice * 100) }}%</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="category_id">Scope</label>
+            <select class="select" id="category_id" name="category_id">
+              <option value="0">Whole business</option>
+              {% for category in categories %}
+                <option value="{{ category.id }}">{{ category.name }} only</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button class="btn btn-primary btn-block btn-lg" type="submit">
+            {{ icon('trending-up', 'icon-sm') }} Generate forecast
+          </button>
+        </form>
+      </div>
+      <footer class="card-footer">
+        {{ '{:,}'.format(record_count) }} records available ·
+        kernel: {{ 'Prophet' if kernels.prophet_installed else 'Statistical' }}
+      </footer>
+    </section>
+
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('cpu', 'icon-sm text-brand') }} Models</h2>
+      </header>
+      <div class="card-body stack gap-3">
+        <div>
+          <div class="row-between mb-1">
+            <span class="text-md font-medium">Demand model</span>
+            {% if demand_run %}{{ status_badge(demand_run.status) }}{% else %}{{ badge('Not trained', 'neutral') }}{% endif %}
+          </div>
+          <p class="text-xs text-subtle">
+            {% if demand_run %}
+              Random Forest v{{ demand_run.version }} ·
+              {{ '{:,}'.format(demand_run.training_rows) }} rows ·
+              trained {{ demand_run.finished_at|time_ago }}
+              {% if needs_retraining %}<span class="text-warning"> · retraining recommended</span>{% endif %}
+            {% else %}
+              A supervised model adds non-linear interactions between the calendar, local events and
+              your own momentum, plus per-feature explanations.
+            {% endif %}
+          </p>
+        </div>
+        <form method="post" action="{{ url_for('forecasting.train') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="model" value="demand">
+          <button class="btn btn-block" type="submit">
+            {{ icon('refresh-cw', 'icon-sm') }}
+            {{ 'Retrain demand model' if demand_run else 'Train demand model' }}
+          </button>
+        </form>
+        <form method="post" action="{{ url_for('forecasting.train') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="model" value="anomaly">
+          <button class="btn btn-block" type="submit">
+            {{ icon('alert-triangle', 'icon-sm') }} Run anomaly scan
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-header">
+        <h2 class="card-title">{{ icon('calendar-days', 'icon-sm text-brand') }} Next {{ horizon }} days</h2>
+      </header>
+      <div class="card-body stack gap-3">
+        {% for factor in upcoming[:6] %}
+          <div>
+            <div class="row-between">
+              <span class="text-md font-medium">{{ factor.name }}</span>
+              <span class="badge {{ 'badge-success' if factor.uplift_pct > 0 else 'badge-danger' }}">
+                {{ '%+.0f'|format(factor.uplift_pct) }}%
+              </span>
+            </div>
+            <div class="text-xs text-subtle">
+              {{ factor.start }} → {{ factor.end }} · {{ factor.region|title }} ·
+              {{ '%.0f'|format(factor.confidence * 100) }}% confidence
+            </div>
+          </div>
+        {% else %}
+          <p class="text-sm text-subtle">No significant seasonal events in this window.</p>
+        {% endfor %}
+      </div>
+      <footer class="card-footer">
+        <a href="{{ url_for('analytics.seasonality') }}">Full seasonal calendar →</a>
+      </footer>
+    </section>
+  </aside>
+
+  <div class="stack gap-5">
+    {% if forecast %}
+      {% set summary = forecast.summary or {} %}
+      <section class="card">
+        <header class="card-header">
+          <div>
+            <h2 class="card-title">
+              {{ icon('line-chart', 'icon-sm text-brand') }}
+              {{ forecast.horizon_days }}-day {{ forecast.target }} forecast
+            </h2>
+            <p class="card-subtitle">
+              Generated {{ forecast.generated_at|time_ago }} ·
+              {{ forecast.kernel|replace('_',' ')|title }} kernel ·
+              {{ '%.0f'|format(forecast.confidence_level * 100) }}% interval
+            </p>
+          </div>
+          <div class="card-actions">
+            {{ badge('%.0f%% accuracy'|format(summary.get('accuracy', 0)), 'success') }}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('forecasting.detail', forecast_id=forecast.id) }}">
+              Detail {{ icon('chevron-right', 'icon-sm') }}
+            </a>
+          </div>
+        </header>
+        <div class="card-body">
+          <p class="text-md text-muted mb-5">{{ forecast.narrative }}</p>
+          <div class="outcome-grid mb-5">
+            <div class="outcome">
+              <div class="outcome-label">Projected total</div>
+              <div class="outcome-value">{{ summary.get('predicted_total', 0)|compact_money }}</div>
+              <div class="outcome-delta {{ 'text-success' if summary.get('change_pct', 0) >= 0 else 'text-danger' }}">
+                {{ '%+.1f'|format(summary.get('change_pct', 0)) }}% vs prior window
+              </div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Daily average</div>
+              <div class="outcome-value">{{ summary.get('predicted_daily_average', 0)|compact_money }}</div>
+              <div class="outcome-delta text-subtle">Across {{ summary.get('horizon_days', 0) }} days</div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Interval</div>
+              <div class="outcome-value" style="font-size: var(--text-lg);">
+                {{ summary.get('lower_total', 0)|compact_money }} – {{ summary.get('upper_total', 0)|compact_money }}
+              </div>
+              <div class="outcome-delta text-subtle">{{ '%.0f'|format(forecast.confidence_level * 100) }}% confidence</div>
+            </div>
+            <div class="outcome">
+              <div class="outcome-label">Peak day</div>
+              <div class="outcome-value" style="font-size: var(--text-lg);">{{ summary.get('peak_date', '—') }}</div>
+              <div class="outcome-delta text-subtle">{{ summary.get('peak_value', 0)|compact_money }}</div>
+            </div>
+          </div>
+          <div id="forecast-chart" class="chart chart-lg" data-chart="forecast-chart-data" data-chart-height="400"></div>
+          <script type="application/json" id="forecast-chart-data">{{ charts.forecast|tojson }}</script>
+        </div>
+      </section>
+
+      <div class="grid grid-2">
+        <section class="card">
+          <header class="card-header">
+            <h3 class="card-title">{{ icon('zap', 'icon-sm text-brand') }} What is driving this forecast</h3>
+          </header>
+          <div class="card-body stack gap-4">
+            {% for driver in forecast.drivers or [] %}
+              <div>
+                <div class="row-between mb-1">
+                  <span class="text-md font-medium">{{ driver.name }}</span>
+                  <span class="badge {{ 'badge-success' if driver.impact_pct >= 0 else 'badge-danger' }}">
+                    {{ '%+.0f'|format(driver.impact_pct) }}%
+                  </span>
+                </div>
+                <p class="text-sm text-subtle">{{ driver.explanation }}</p>
+              </div>
+            {% else %}
+              <p class="text-sm text-subtle">No driver breakdown available for this forecast.</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        {{ chart_card('factor-impact', charts.factors, 'Seasonal factors in this window',
+                      'Expected demand impact of each localised event', height=340) }}
+      </div>
+
+      {% if monthly_rollup %}
+      <section class="card">
+        <header class="card-header">
+          <h3 class="card-title">{{ icon('table', 'icon-sm text-brand') }} Monthly roll-up</h3>
+        </header>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Month</th><th class="num">Predicted</th><th class="num">Lower</th>
+                  <th class="num">Upper</th><th class="num">Actual</th><th>Type</th></tr>
+            </thead>
+            <tbody>
+              {% for row in monthly_rollup %}
+                <tr>
+                  <td class="strong">{{ row.label }}</td>
+                  <td class="num">{{ row.predicted|money(0) }}</td>
+                  <td class="num text-subtle">{{ row.lower|money(0) }}</td>
+                  <td class="num text-subtle">{{ row.upper|money(0) }}</td>
+                  <td class="num">{{ row.actual|money(0) if row.actual else '—' }}</td>
+                  <td>{{ badge('History' if row.is_history else 'Forecast',
+                               'neutral' if row.is_history else 'primary') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if charts.importance %}
+        {{ chart_card('feature-importance', charts.importance,
+                      'What the demand model pays attention to',
+                      'Relative contribution of each engineered feature', height=380) }}
+      {% endif %}
+    {% else %}
+      <section class="card">
+        <div class="card-body">
+          {{ empty_state('No forecast generated yet',
+                         'Choose a horizon on the left and run your first forecast. You need at least
+                          30 days of trading history; the models get materially better past one year.',
+                         'trending-up') }}
+        </div>
+      </section>
+      {{ chart_card('factor-impact', charts.factors, 'Seasonal factors ahead',
+                    'These localised events will be applied to your forecast', height=380) }}
+    {% endif %}
+
+    {% if history %}
+    <section class="card">
+      <header class="card-header">
+        <h3 class="card-title">{{ icon('clock', 'icon-sm text-brand') }} Forecast history</h3>
+      </header>
+      <div class="table-wrap">
+        <table class="table table-compact">
+          <thead>
+            <tr><th>Generated</th><th>Target</th><th class="num">Horizon</th><th>Kernel</th>
+                <th class="num">Accuracy</th><th class="num">Projected</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+              <tr>
+                <td>{{ item.created_at|datetime_h }}</td>
+                <td>{{ item.target|title }}</td>
+                <td class="num">{{ item.horizon_days }}d</td>
+                <td>{{ badge(item.kernel|replace('_',' ')|title, 'neutral') }}</td>
+                <td class="num">{{ '%.0f'|format((item.summary or {}).get('accuracy', 0)) }}%</td>
+                <td class="num">{{ (item.summary or {}).get('predicted_total', 0)|money(0) }}</td>
+                <td><a class="btn btn-ghost btn-sm" href="{{ url_for('forecasting.detail', forecast_id=item.id) }}">Open</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

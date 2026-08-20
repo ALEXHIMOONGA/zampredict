@@ -1,0 +1,47 @@
+# Environment
+.env
+.env.*
+!.env.example
+!.flaskenv
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.Python
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+
+# Runtime artefacts
+var/uploads/*
+var/exports/*
+var/models/*
+var/logs/*
+!var/**/.gitkeep
+instance/
+*.log
+*.sqlite
+*.db
+
+# Machine learning
+*.joblib
+*.pkl
+
+# Editors & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

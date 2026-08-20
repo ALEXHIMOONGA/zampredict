@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, pagination, empty_state %}
+
+{% block title %}Users{% endblock %}
+{% block topbar_title %}User administration{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('users','icon-lg text-brand') }} Users</h1>
+    <p class="page-desc">Accounts, roles, lockouts and sign-in history.</p>
+  </div>
+</header>
+
+<section class="card">
+  <form method="get" class="table-toolbar">
+    <div class="search-box grow" style="width:auto;max-width:340px;">
+      {{ icon('search','icon-sm') }}
+      <input class="input" type="search" name="q" value="{{ page_request.search or '' }}"
+             placeholder="Search by name, email or phone…" data-search-input aria-label="Search users">
+    </div>
+    <select class="select" name="status" data-auto-submit style="width:auto;" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+        <option value="{{ status }}" {{ 'selected' if request.args.get('status') == status }}>{{ status|title }}</option>
+      {% endfor %}
+    </select>
+    {% if request.args %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.users') }}">Clear</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>User</th><th>Roles</th><th>Status</th><th class="num">Businesses</th>
+            <th>Last sign-in</th><th>Joined</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for user in page.items %}
+          <tr>
+            <td>
+              <div class="row gap-3">
+                <span class="avatar avatar-sm" style="background: {{ user.avatar_colour }}">{{ user.initials }}</span>
+                <span>
+                  <span class="strong" style="display:block;">{{ user.full_name }}</span>
+                  <span class="text-xs text-subtle">{{ user.email }}</span>
+                </span>
+              </div>
+            </td>
+            <td>{% for role in user.roles %}{{ badge(role.label, 'primary' if role.name == 'admin' else 'neutral') }}{% endfor %}</td>
+            <td>
+              {{ status_badge(user.status) }}
+              {% if user.is_locked %}{{ badge('Locked', 'danger', dot=true) }}{% endif %}
+              {% if not user.email_verified %}{{ badge('Unverified', 'warning') }}{% endif %}
+            </td>
+            <td class="num">{{ user.businesses|length }}</td>
+            <td>{{ user.last_login_at|time_ago if user.last_login_at else 'Never' }}</td>
+            <td>{{ user.created_at|date_h }}</td>
+            <td>
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.user_detail', user_id=user.id) }}">Manage</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">{{ empty_state('No users match', 'Adjust the filters above.', 'users') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'admin.users', 'users') }}
+</section>
+{% endblock %}

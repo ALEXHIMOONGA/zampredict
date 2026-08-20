@@ -1,0 +1,117 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, status_badge %}
+
+{% block title %}Forecast detail{% endblock %}
+{% block topbar_title %}Forecast detail{% endblock %}
+
+{% block content %}
+{% set summary = forecast.summary or {} %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('forecasting.index') }}">Forecasting</a>{{ icon('chevron-right', 'icon-sm') }}
+  <span>{{ forecast.created_at|datetime_h }}</span>
+</div>
+
+<header class="page-head">
+  <div>
+    <h1 class="page-title">
+      {{ icon('line-chart', 'icon-lg text-brand') }}
+      {{ forecast.horizon_days }}-day {{ forecast.target }} forecast
+    </h1>
+    <p class="page-desc">
+      History {{ forecast.history_start|date_h }} – {{ forecast.history_end|date_h }} ·
+      {{ forecast.kernel|replace('_',' ')|title }} kernel ·
+      {{ '%.0f'|format(forecast.confidence_level * 100) }}% prediction interval
+    </p>
+  </div>
+  <div class="page-actions">
+    {{ badge('%.0f%% validated accuracy'|format(summary.get('accuracy', 0)), 'success') }}
+    <a class="btn btn-sm" href="{{ url_for('reports.index') }}">{{ icon('file-text', 'icon-sm') }} Export report</a>
+  </div>
+</header>
+
+<div class="card mb-6">
+  <div class="card-body">
+    <p class="text-md text-muted">{{ forecast.narrative }}</p>
+  </div>
+</div>
+
+{{ chart_card('forecast-detail-chart', charts.forecast, 'Projection',
+              'Actual history, model fit, forecast and prediction interval', height=460, size='chart-xl') }}
+
+<div class="grid grid-2 mt-6 mb-6">
+  {{ chart_card('factor-detail', charts.factors, 'Localised seasonal factors applied',
+                'Each event and its expected demand impact', height=340) }}
+
+  <section class="card">
+    <header class="card-header">
+      <h3 class="card-title">{{ icon('cpu', 'icon-sm text-brand') }} Model diagnostics</h3>
+    </header>
+    <div class="card-body">
+      {% if run %}
+        <dl class="stat-list">
+          <div class="stat-row"><dt>Algorithm</dt><dd>{{ run.algorithm|replace('_',' ')|title }} v{{ run.version }}</dd></div>
+          <div class="stat-row"><dt>Status</dt><dd>{{ status_badge(run.status) }}</dd></div>
+          <div class="stat-row"><dt>Training rows</dt><dd>{{ '{:,}'.format(run.training_rows) }}</dd></div>
+          <div class="stat-row"><dt>Fit time</dt><dd>{{ run.duration_seconds|duration }}</dd></div>
+          {% for key, value in (run.metrics or {}).items() %}
+            {% if value is number %}
+              <div class="stat-row">
+                <dt>{{ key|replace('_',' ')|upper }}</dt>
+                <dd>{{ '%.3f'|format(value) if value|abs < 100 else '{:,.1f}'.format(value) }}</dd>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </dl>
+        {% if run.kernel_note %}
+          <p class="text-sm text-subtle mt-4">{{ run.kernel_note }}</p>
+        {% endif %}
+      {% else %}
+        <p class="text-md text-subtle">No model run is linked to this forecast.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <header class="card-header"><h3 class="card-title">Weekly roll-up</h3></header>
+    <div class="table-wrap" style="max-height: 420px; overflow-y:auto;">
+      <table class="table table-compact">
+        <thead><tr><th>Week of</th><th class="num">Predicted</th><th class="num">Range</th><th class="num">Actual</th></tr></thead>
+        <tbody>
+          {% for row in weekly %}
+            <tr>
+              <td class="strong">{{ row.label }}</td>
+              <td class="num">{{ row.predicted|money(0) }}</td>
+              <td class="num text-subtle text-xs">{{ row.lower|money(0) }} – {{ row.upper|money(0) }}</td>
+              <td class="num">{{ row.actual|money(0) if row.actual else '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header"><h3 class="card-title">Daily detail (forecast window)</h3></header>
+    <div class="table-wrap" style="max-height: 420px; overflow-y:auto;">
+      <table class="table table-compact">
+        <thead><tr><th>Date</th><th class="num">Predicted</th><th class="num">Lower</th><th class="num">Upper</th><th>Events</th></tr></thead>
+        <tbody>
+          {% for point in forecast.points if not point.is_history %}
+            <tr>
+              <td class="strong">{{ point.period_date|date_h('%d %b %Y') }}</td>
+              <td class="num">{{ point.predicted|money(0) }}</td>
+              <td class="num text-subtle">{{ (point.lower_bound or 0)|money(0) }}</td>
+              <td class="num text-subtle">{{ (point.upper_bound or 0)|money(0) }}</td>
+              <td class="text-xs">
+                {% for label in point.factor_labels or [] %}{{ badge(label, 'primary') }}{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

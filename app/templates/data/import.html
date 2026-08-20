@@ -1,0 +1,249 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, status_badge, callout, empty_state, field %}
+
+{% block title %}Import data{% endblock %}
+{% block topbar_title %}Import data{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('upload', 'icon-lg text-brand') }} Import data</h1>
+    <p class="page-desc">
+      Upload a CSV, TSV or Excel export. Column names are matched automatically, every row is
+      validated, duplicates are detected against what you already hold, and you get a full report
+      before anything is committed.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-sm" href="{{ url_for('data.import_template', schema='sales') }}">
+      {{ icon('download', 'icon-sm') }} Sales template
+    </a>
+    <a class="btn btn-sm" href="{{ url_for('data.import_template', schema='expenses') }}">
+      {{ icon('download', 'icon-sm') }} Expense template
+    </a>
+  </div>
+</header>
+
+<div class="grid mb-6" style="grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);">
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('file-spreadsheet', 'icon-sm text-brand') }} Upload a file</h2>
+    </header>
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="dropzone mb-5" data-dropzone tabindex="0" role="button"
+             aria-label="Choose or drop a file to upload">
+          <div class="dropzone-icon">{{ icon('upload', 'icon-lg') }}</div>
+          <p class="text-base font-medium mb-1">Drop your file here, or click to browse</p>
+          <p class="text-sm text-subtle" data-dropzone-label>CSV, TSV, XLSX or XLS · up to 32 MB</p>
+          <div style="position:absolute; width:1px; height:1px; overflow:hidden;">
+            {{ form.file(id="file-input") }}
+          </div>
+        </div>
+        {% for error in form.file.errors %}
+          <p class="error-text mb-4">{{ icon('alert-circle', 'icon-sm') }}{{ error }}</p>
+        {% endfor %}
+
+        <div class="grid grid-2" style="gap: var(--space-4);">
+          {{ field(form.schema) }}
+          <div class="field">
+            <span class="label">Import behaviour</span>
+            <label class="checkbox">
+              {{ form.review_before_import() }}
+              <span>Show the validation report before writing anything</span>
+            </label>
+            <p class="hint">Turn this off to import immediately once validation passes.</p>
+          </div>
+        </div>
+
+        {{ form.submit(class="btn btn-primary btn-lg") }}
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h2 class="card-title">{{ icon('help-circle', 'icon-sm text-brand') }} Accepted columns</h2>
+      <p class="card-subtitle">Sales schema</p>
+    </header>
+    <div class="table-wrap">
+      <table class="table table-compact schema-table">
+        <thead>
+          <tr><th>Column</th><th>Also accepts</th><th style="width:70px;">Required</th></tr>
+        </thead>
+        <tbody>
+          {% for column in schema_docs %}
+            <tr>
+              <td>
+                <div class="strong">{{ column.column }}</div>
+                <div class="text-xs text-subtle">{{ column.description }}</div>
+              </td>
+              <td class="schema-alias">{{ column.accepted_names[1:5]|join(', ') }}</td>
+              <td>
+                {% if column.required %}{{ badge('Yes', 'danger') }}{% else %}{{ badge('No', 'neutral') }}{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <footer class="card-footer">
+      Missing revenue is derived from quantity × unit price (and vice versa). Missing cost of goods
+      is estimated from the product line's unit cost or your target margin.
+    </footer>
+  </section>
+</div>
+
+{% if result %}
+<section class="card mb-6">
+  <header class="card-header">
+    <div>
+      <h2 class="card-title">{{ icon('check-circle', 'icon-sm text-brand') }} Validation report</h2>
+      <p class="card-subtitle">{{ result.dataset.original_filename }} · {{ result.dataset.byte_size|file_size }}</p>
+    </div>
+    {{ status_badge(result.dataset.status) }}
+  </header>
+  <div class="card-body">
+    <div class="import-summary mb-6">
+      <div class="import-stat">
+        <div class="import-stat-value">{{ '{:,}'.format(result.dataset.row_count) }}</div>
+        <div class="import-stat-label">Rows read</div>
+      </div>
+      <div class="import-stat">
+        <div class="import-stat-value text-success">{{ '{:,}'.format(result.dataset.accepted_rows) }}</div>
+        <div class="import-stat-label">Accepted</div>
+      </div>
+      <div class="import-stat">
+        <div class="import-stat-value text-danger">{{ '{:,}'.format(result.dataset.rejected_rows) }}</div>
+        <div class="import-stat-label">Rejected</div>
+      </div>
+      <div class="import-stat">
+        <div class="import-stat-value text-warning">{{ '{:,}'.format(result.dataset.duplicate_rows) }}</div>
+        <div class="import-stat-label">Duplicates skipped</div>
+      </div>
+      <div class="import-stat">
+        <div class="import-stat-value">{{ '{:,}'.format(result.dataset.repaired_rows) }}</div>
+        <div class="import-stat-label">Fields derived</div>
+      </div>
+      <div class="import-stat">
+        <div class="import-stat-value">{{ '%.0f'|format(result.dataset.quality_score) }}%</div>
+        <div class="import-stat-label">Quality score</div>
+      </div>
+    </div>
+
+    {% if result.mapping %}
+      <h3 class="card-title mb-3">Column mapping</h3>
+      <div class="row gap-2 wrap mb-6">
+        {% for key, source in result.mapping.items() %}
+          <span class="chip">{{ source }} {{ icon('arrow-right', 'icon-sm') }} {{ key }}</span>
+        {% endfor %}
+        {% for header in result.unmapped %}
+          <span class="chip text-subtle">{{ header }} {{ icon('x', 'icon-sm') }} ignored</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if result.preview %}
+      <h3 class="card-title mb-3">Preview (first {{ result.preview|length }} rows)</h3>
+      <div class="table-wrap mb-6" style="border: 1px solid var(--border-subtle);">
+        <table class="table table-compact">
+          <thead>
+            <tr>{% for key in result.preview[0].keys() %}<th>{{ key|replace('_',' ')|title }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for row in result.preview %}
+              <tr>{% for value in row.values() %}<td>{{ value if value is not none else '—' }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if result.issues %}
+      <h3 class="card-title mb-3">
+        Findings
+        {{ badge(result.error_count ~ ' error(s)', 'danger') }}
+        {{ badge(result.warning_count ~ ' warning(s)', 'warning') }}
+      </h3>
+      <div class="card" style="max-height: 320px; overflow-y: auto;">
+        <div class="card-body-tight">
+          {% for issue in result.issues[:120] %}
+            <div class="issue-row">
+              <span class="issue-line">Row {{ issue.row_number }}</span>
+              {{ badge(issue.severity|title, 'danger' if issue.severity == 'error' else 'warning') }}
+              <span class="grow">
+                <strong>{{ issue.column or '—' }}</strong> — {{ issue.message }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="mt-4">
+        {{ callout('Every row passed validation with no warnings.', 'success', 'Clean import') }}
+      </div>
+    {% endif %}
+
+    {% if result.dataset.status == 'preview' %}
+      <div class="mt-6">
+        {{ callout('This was a dry run — nothing has been written yet. Re-upload the same file with
+                    the review option unticked to commit it.', 'warning', 'Not yet imported') }}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">{{ icon('layers', 'icon-sm text-brand') }} Import history</h2>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>File</th><th>Source</th><th class="num">Rows</th><th class="num">Accepted</th>
+          <th class="num">Rejected</th><th>Period</th><th>Status</th><th>Imported</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dataset in datasets %}
+          <tr>
+            <td class="strong">
+              <a href="{{ url_for('data.dataset_detail', dataset_id=dataset.id) }}">
+                {{ dataset.original_filename }}
+              </a>
+            </td>
+            <td>{{ badge(dataset.source|title, 'neutral') }}</td>
+            <td class="num">{{ '{:,}'.format(dataset.row_count) }}</td>
+            <td class="num text-success">{{ '{:,}'.format(dataset.accepted_rows) }}</td>
+            <td class="num {{ 'text-danger' if dataset.rejected_rows }}">{{ dataset.rejected_rows }}</td>
+            <td>
+              {% if dataset.period_start %}
+                {{ dataset.period_start|date_h('%d %b %y') }} – {{ dataset.period_end|date_h('%d %b %y') }}
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ status_badge(dataset.status) }}</td>
+            <td>{{ dataset.created_at|time_ago }}</td>
+            <td>
+              <form method="post" action="{{ url_for('data.delete_dataset', dataset_id=dataset.id) }}"
+                    data-confirm="Delete this dataset and every record it created?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost btn-sm btn-icon" type="submit" aria-label="Delete dataset">
+                  {{ icon('trash-2', 'icon-sm') }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9">
+            {{ empty_state('No imports yet', 'Upload your first spreadsheet above to begin.', 'upload') }}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

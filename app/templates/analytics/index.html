@@ -1,0 +1,140 @@
+{% extends "layouts/app.html" %}
+{% from "partials/macros.html" import icon, badge, chart_card, delta, meter, empty_state %}
+
+{% block title %}Analytics{% endblock %}
+{% block topbar_title %}Performance analytics{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ icon('bar-chart-3', 'icon-lg text-brand') }} Performance analytics</h1>
+    <p class="page-desc">
+      {{ metrics.period_start|date_h }} – {{ metrics.period_end|date_h }} ·
+      {{ '{:,}'.format(metrics.transactions) }} transactions across {{ metrics.trading_days }} trading days
+    </p>
+  </div>
+  <div class="page-actions">
+    <div class="segmented no-print" role="group" aria-label="Window">
+      {% for choice in window_choices %}
+        <a href="{{ url_for('analytics.index', window=choice) }}" class="{{ 'is-active' if choice == window }}">{{ choice }}d</a>
+      {% endfor %}
+    </div>
+    <a class="btn btn-sm" href="{{ url_for('analytics.benchmark') }}">{{ icon('users', 'icon-sm') }} Benchmark</a>
+    <a class="btn btn-sm" href="{{ url_for('analytics.seasonality') }}">{{ icon('calendar-days', 'icon-sm') }} Seasonality</a>
+  </div>
+</header>
+
+<!-- Period comparison -->
+<section class="card mb-6">
+  <header class="card-header">
+    <div>
+      <h2 class="card-title">{{ icon('layers', 'icon-sm text-brand') }} Period on period</h2>
+      <p class="card-subtitle">{{ comparison.current_period }} vs {{ comparison.previous_period }}</p>
+    </div>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Measure</th><th class="num">Current</th><th class="num">Previous</th>
+            <th class="num">Change</th><th style="width: 140px;">Movement</th></tr>
+      </thead>
+      <tbody>
+        {% for label, key, fmt in [
+            ('Revenue','revenue','money'), ('Gross profit','gross_profit','money'),
+            ('Net profit','net_profit','money'), ('Customers','customers','number'),
+            ('Units sold','units','number'), ('Average basket','average_basket','money'),
+            ('Gross margin','gross_margin_pct','percent'), ('Trading days','trading_days','number')] %}
+          {% set block = comparison[key] %}
+          <tr>
+            <td class="strong">{{ label }}</td>
+            <td class="num">
+              {% if fmt == 'money' %}{{ block.current|money(0) }}
+              {% elif fmt == 'percent' %}{{ '%.1f'|format(block.current) }}%
+              {% else %}{{ '{:,.0f}'.format(block.current) }}{% endif %}
+            </td>
+            <td class="num text-subtle">
+              {% if fmt == 'money' %}{{ block.previous|money(0) }}
+              {% elif fmt == 'percent' %}{{ '%.1f'|format(block.previous) }}%
+              {% else %}{{ '{:,.0f}'.format(block.previous) }}{% endif %}
+            </td>
+            <td class="num">
+              {% if fmt == 'money' %}{{ block.change|money(0) }}
+              {% elif fmt == 'percent' %}{{ '%+.1f'|format(block.change) }}pp
+              {% else %}{{ '{:+,.0f}'.format(block.change) }}{% endif %}
+            </td>
+            <td>{{ delta(block.change_pct) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('an-trend', charts.trend, 'Revenue trajectory',
+                'Daily takings with the seven-day moving average', height=340) }}
+  {{ chart_card('an-monthly', charts.monthly, 'Monthly performance',
+                'Revenue and expenses with net profit on the right axis', height=340) }}
+</div>
+
+<div class="grid grid-2 mb-6">
+  {{ chart_card('an-category-bar', charts.categories, 'Product lines by revenue',
+                'Bar length is revenue, colour is gross margin', height=380) }}
+  {{ chart_card('an-treemap', charts.treemap, 'Revenue composition',
+                'Relative contribution of each line', height=380) }}
+</div>
+
+<div class="grid grid-3 mb-6">
+  {{ chart_card('an-expenses', charts.expenses, 'Cost structure', 'Operating expenses by category', height=300) }}
+  {{ chart_card('an-weekday', charts.weekday, 'Weekly rhythm', 'Average takings by day', height=300) }}
+  {{ chart_card('an-cash', charts.cash_flow, 'Cash flow', 'Net profit contribution by month', height=300) }}
+</div>
+
+<div class="mb-6">
+  {{ chart_card('an-heatmap', charts.heatmap, 'Seasonality heatmap',
+                'Average daily takings by day of week and month — the darker the cell, the stronger the trading day',
+                height=380) }}
+</div>
+
+<section class="card">
+  <header class="card-header">
+    <h2 class="card-title">{{ icon('table', 'icon-sm text-brand') }} Product line detail</h2>
+    <span class="text-sm text-subtle">{{ categories|length }} line(s) in window</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Line</th><th>Type</th><th class="num">Revenue</th><th class="num">Gross profit</th>
+            <th class="num">Units</th><th class="num">Margin</th><th style="width:140px;">Share</th></tr>
+      </thead>
+      <tbody>
+        {% for row in categories %}
+          <tr>
+            <td class="strong">{{ row.name }}</td>
+            <td>{{ badge(row.kind|title, 'primary' if row.kind == 'service' else 'neutral') }}</td>
+            <td class="num strong">{{ row.revenue|money(0) }}</td>
+            <td class="num {{ 'text-success' if row.gross_profit > 0 else 'text-danger' }}">
+              {{ row.gross_profit|money(0) }}
+            </td>
+            <td class="num">{{ '{:,.0f}'.format(row.quantity) }}</td>
+            <td class="num">{{ '%.1f'|format(row.margin) }}%</td>
+            <td>
+              <div class="row gap-2">
+                {{ meter(row.share) }}
+                <span class="text-xs text-subtle tabular" style="min-width:40px;">{{ '%.0f'|format(row.share) }}%</span>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7">{{ empty_state('No product data', 'Import sales with product lines to see composition.', 'tag') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <footer class="card-footer">
+    Concentration index {{ '%.2f'|format(metrics.concentration_hhi) }} ·
+    largest line carries {{ '%.0f'|format(metrics.top_category_share) }}% of revenue ·
+    revenue volatility {{ '%.2f'|format(metrics.revenue_volatility) }}
+  </footer>
+</section>
+{% endblock %}

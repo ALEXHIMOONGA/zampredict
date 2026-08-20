@@ -1,0 +1,44 @@
+{% extends "simple/layout.html" %}
+{% from "partials/macros.html" import icon %}
+{% from "simple/macros.html" import field, primary, secondary, working with context %}
+
+{% block title %}Add sales{% endblock %}
+
+{% block content %}
+{% if saved %}
+  {# The confirmation is a whole panel, not a toast that fades: somebody who
+     is not sure the button worked needs the answer to still be there when
+     they look back at the screen. #}
+  <section class="s-hero" data-tone="good">
+    <h1 class="s-headline">{{ icon('check-circle') }} {{ confirmation }}</h1>
+    <p class="s-lead">You can add another day now, or go and look at your numbers.</p>
+    <div class="s-actions s-actions-row">
+      {{ primary(url_for('simple.home'), 'See how my business is doing', 'store') }}
+    </div>
+  </section>
+{% endif %}
+
+{{ working(job) }}
+
+<section class="s-hero" data-tone="steady">
+  <h1 class="s-headline">{{ 'Add another day' if saved else "Add today's sales" }}</h1>
+  <p class="s-lead">
+    Write down what you took today. Today is {{ today_label }}. If you are
+    catching up on an older day, change the date below.
+  </p>
+</section>
+
+<form class="s-card s-form" method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.sold_on, hint='Today is already filled in for you.') }}
+  {{ field(form.what_sold) }}
+  {{ field(form.amount, hint='The total money that came in that day, before you paid for anything.', mode='money') }}
+  <button class="s-btn s-btn-primary" type="submit">
+    {{ icon('check') }} <span>Save this day</span>
+  </button>
+</form>
+
+<div class="s-actions">
+  {{ secondary(url_for('simple.upload'), 'I would rather upload a file', 'upload') }}
+</div>
+{% endblock %}
